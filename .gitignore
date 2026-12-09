@@ -379,3 +379,4 @@ externals/
 max-package/max-ble/externals/
 
 *.zip
+/DerivedData
