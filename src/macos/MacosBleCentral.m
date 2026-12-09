@@ -665,10 +665,16 @@ didUpdateValueForCharacteristic:(CBCharacteristic *)characteristic
 
 //------------------------------------------------------------------------------
 - (void) peripheral: (CBPeripheral *)peripheral
-didDiscoverDescriptorsForCharacteristic:(CBDescriptor *)descriptor
+didDiscoverDescriptorsForCharacteristic:(CBCharacteristic *)characteristic
               error:(NSError *)error
 {
-    [peripheral readValueForDescriptor:descriptor];
+    if (error)
+        return;
+
+    for (CBDescriptor *descriptor in characteristic.descriptors)
+    {
+        [peripheral readValueForDescriptor:descriptor];
+    }
 }
 //------------------------------------------------------------------------------
 - (void) peripheral: (CBPeripheral *)peripheral
