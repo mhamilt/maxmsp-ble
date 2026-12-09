@@ -33,6 +33,7 @@
     BOOL shouldConnect;
     BOOL ignoreUnconnectable;
     BOOL ignoreiPhone;
+    BOOL isSniffing;
     int rssiSensitivity;
     const char* noNameString;
     NSDictionary* avertisementDataFunctions;
@@ -43,6 +44,7 @@
 - (void)scan;
 - (void)scanForService: (t_atom*) serviceUUID count: (long) argc;
 - (void)stop;
+- (void)sniff;
 - (void)connectToFoundDevice: (int) deviceIndex;
 - (void)connectToDeviceWithUUID: (const char*) uuid;
 - (void)connectToDeviceWithName: (const char*) name;

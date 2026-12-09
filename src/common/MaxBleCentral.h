@@ -25,6 +25,7 @@ typedef const void MaxBleCentral; // 'const void *' is more CF-like, but either 
 MaxBleCentral* newBleCentralC(void);
 void bleCentralCScan            (MaxBleCentral *t);
 void bleCentralCStopScan        (MaxBleCentral *t);
+void bleCentralCSniffScan       (MaxBleCentral *t);
 void bleCentralCConnectToFoundDevice (MaxBleCentral *t, int deviceIndex);
 void bleCentralCConnectToDeviceWithUUID (MaxBleCentral *t, const char *uuid);
 void bleCentralCConnectToDeviceWithName (MaxBleCentral *t, const char *name);

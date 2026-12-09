@@ -18,6 +18,12 @@ void bleCentralCStopScan(MaxBleCentral *t)
 {
     [(__bridge MacosBleCentral *)t stop];
 }
+
+void bleCentralCSniffScan(MaxBleCentral *t)
+{
+    [(__bridge MacosBleCentral *)t sniff];
+}
+
 //------------------------------------------------------------------------------
 void bleCentralCConnectToFoundDevice (MaxBleCentral *t, int deviceIndex)
 {

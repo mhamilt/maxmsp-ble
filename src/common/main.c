@@ -182,6 +182,9 @@ void onAnyMessage(MaxExternalObject* maxObjectPtr, t_symbol *s, long argc, t_ato
         cases("stop")
         bleCentralCStopScan(maxObjectPtr->bleCentral);
         break;
+        cases("sniff")
+        bleCentralCSniffScan(maxObjectPtr->bleCentral);
+        break;
         //----------------------------------------------------------------------
         cases("subscribe")
         if (argc == 3

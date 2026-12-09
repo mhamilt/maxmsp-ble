@@ -44,7 +44,33 @@
                   RSSI:(NSNumber *)RSSI
 {
     
-    if (![discoveredPeripherals containsObject: aPeripheral]
+    if (isSniffing) {
+        if(shouldReport)
+        {
+            NSString* deviceName = ((aPeripheral.name) ?
+                                    [NSString stringWithFormat:@"<Name: %@>,",
+                                     aPeripheral.name] :
+                                    [NSString stringWithFormat:@""]);
+            
+            post("%s UUID: %s, RSSI: %d\n",
+                 deviceName.UTF8String,
+                 aPeripheral.identifier.UUIDString.UTF8String,
+                 RSSI.intValue);
+            
+            if(advertisementData[CBAdvertisementDataServiceUUIDsKey])
+            {
+                NSArray* advertisedServices =  (advertisementData[CBAdvertisementDataServiceUUIDsKey]);
+                post("Services: %s", advertisedServices.description.UTF8String);
+            }
+            
+            post("------------------------");
+        }
+                                
+        atom_setsym (maxObjectRef->outputList + 0, gensym(aPeripheral.identifier.UUIDString.UTF8String));
+        atom_setsym (maxObjectRef->outputList + 1, gensym((aPeripheral.name) ? aPeripheral.name.UTF8String : noNameString));
+        atom_setlong(maxObjectRef->outputList + 2, (t_atom_long) RSSI.intValue);
+        outlet_list(maxObjectRef->device_discovery_outlet4, 0L, 3, maxObjectRef->outputList);
+    }
         && ! [blacklistPeripherals containsObject: aPeripheral]
         && (abs(RSSI.intValue) < abs(rssiSensitivity) && RSSI.intValue < 0)
         && !(advertisementData[@"kCBAdvDataAppleMfgData"] && ignoreiPhone)
@@ -207,10 +233,14 @@ didFailToConnectPeripheral:(CBPeripheral *)aPeripheral
 {
     [servicesToScan removeAllObjects];
     [self startScan];
+        [self->servicesToScan removeAllObjects];
+        [self startScan];
+    });
 }
 
 - (void) startScan
 {
+    
     if (![manager isScanning])
     {
         post("Start scanning\n");
