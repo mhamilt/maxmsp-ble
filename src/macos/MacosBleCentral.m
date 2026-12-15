@@ -176,6 +176,9 @@ didDisconnectPeripheral: (CBPeripheral *)aPeripheral
                                   aPeripheral.identifier.UUIDString.UTF8String,
                                   (aPeripheral.name) ? aPeripheral.name.UTF8String : noNameString,
                                   false);
+    
+    NSMutableArray *callbacks = self->pendingCallbacks[aPeripheral.identifier];
+    [self->pendingCallbacks removeObjectForKey:aPeripheral.identifier];
 }
 //------------------------------------------------------------------------------
 // Invoked whenever the central manager fails to create a connection with the peripheral.
@@ -197,6 +200,10 @@ didFailToConnectPeripheral:(CBPeripheral *)aPeripheral
               : aPeripheral.identifier.UUIDString.UTF8String),
              [[error localizedDescription] UTF8String]);
     }
+    
+    NSMutableArray *callbacks = self->pendingCallbacks[aPeripheral.identifier];
+    [self->pendingCallbacks removeObjectForKey:aPeripheral.identifier];
+    
 }
 //------------------------------------------------------------------------------
 #pragma mark Interface Methods
@@ -762,26 +769,26 @@ didWriteValueForCharacteristic:(CBCharacteristic *)characteristic
                  OfService:(const char *)suuid
           ofDeviceWithUUID:(const char *)duuid
 {
+    CBUUID* serviceUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:suuid]];
+    CBUUID* charUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:cuuid]];
+    NSUUID* deviceUUID = [self getValidUUID: [[NSString alloc] initWithUTF8String:duuid]];
+    
+    if (!deviceUUID) {
+        post("Invalid device UUID %s\n", duuid);
+        return;
+    }
+    
+    if (!serviceUUID) {
+        post("Invalid service UUID %s\n", suuid);
+        return;
+    }
+    
+    if (!charUUID) {
+        post("Invalid characteristic UUID %s\n", cuuid);
+        return;
+    }
+    
     dispatch_async(bleQueue, ^{
-        
-        CBUUID* serviceUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:suuid]];
-        CBUUID* charUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:cuuid]];
-        NSUUID* deviceUUID = [self getValidUUID: [[NSString alloc] initWithUTF8String:duuid]];
-        
-        if (!deviceUUID) {
-            post("Invalid device UUID %s\n", duuid);
-            return;
-        }
-        
-        if (!serviceUUID) {
-            post("Invalid service UUID %s\n", suuid);
-            return;
-        }
-        
-        if (!charUUID) {
-            post("Invalid characteristic UUID %s\n", cuuid);
-            return;
-        }
         
         CBPeripheral* device = [self getPeriphralWithUUID: deviceUUID];
         
@@ -807,12 +814,23 @@ didWriteValueForCharacteristic:(CBCharacteristic *)characteristic
                  OfService:(const char *)suuid
            ofDeviceAtIndex:(int)i
 {
+    CBUUID* serviceUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:suuid]];
+    CBUUID* charUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:cuuid]];
+    
+    if (!serviceUUID) {
+        post("Invalid service UUID %s\n", suuid);
+        return;
+    }
+    
+    if (!charUUID) {
+        post("Invalid characteristic UUID %s\n", cuuid);
+        return;
+    }
+    
     dispatch_async(bleQueue, ^{
-        CBUUID* serviceUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:suuid]];
-        CBUUID* charUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:cuuid]];
         CBPeripheral* device = [self getDeviceAtIndex:i];
         
-        if (!serviceUUID || !charUUID || !device)
+        if (!device)
             return;
         
         
@@ -900,27 +918,29 @@ didWriteValueForCharacteristic:(CBCharacteristic *)characteristic
                  ofDeviceWithUUID:(const char *)duuid
                   shouldSubscribe:(BOOL)subscriptionStatus
 {
+    CBUUID* serviceUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:suuid]];
+    CBUUID* charUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:cuuid]];
+    NSUUID* deviceUUID = [self getValidUUID: [[NSString alloc] initWithUTF8String:duuid]];
+    
+    if (!deviceUUID) {
+        post("Invalid device UUID %s\n", duuid);
+        return;
+    }
+    
+    if (!serviceUUID) {
+        post("Invalid service UUID %s\n", suuid);
+        return;
+    }
+    
+    if (!charUUID) {
+        post("Invalid characteristic UUID %s\n", cuuid);
+        return;
+    }
+    
     dispatch_async(bleQueue, ^{
         BOOL shouldSubscribe = subscriptionStatus;
         
-        CBUUID* serviceUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:suuid]];
-        CBUUID* charUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:cuuid]];
-        NSUUID* deviceUUID = [self getValidUUID: [[NSString alloc] initWithUTF8String:duuid]];
         
-        if (!deviceUUID) {
-            post("Invalid device UUID %s\n", duuid);
-            return;
-        }
-        
-        if (!serviceUUID) {
-            post("Invalid service UUID %s\n", suuid);
-            return;
-        }
-        
-        if (!charUUID) {
-            post("Invalid characteristic UUID %s\n", cuuid);
-            return;
-        }
         
         CBPeripheral* device = [self getPeriphralWithUUID: deviceUUID];
         
@@ -960,21 +980,22 @@ didWriteValueForCharacteristic:(CBCharacteristic *)characteristic
                   shouldSubscribe:(BOOL)shouldSubscribe
 {
     
+    CBUUID* serviceUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:suuid]];
+    CBUUID* charUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:cuuid]];
+    
+    if (!serviceUUID) {
+        post("Invalid service UUID %s\n", suuid);
+        return;
+    }
+    
+    if (!charUUID) {
+        post("Invalid characteristic UUID %s\n", cuuid);
+        return;
+    }
+    
     dispatch_async(bleQueue, ^{
-        CBUUID* serviceUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:suuid]];
-        CBUUID* charUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:cuuid]];
+        
         CBPeripheral* device = [self getDeviceAtIndex:i];
-        
-        if (!serviceUUID) {
-            post("Invalid service UUID %s\n", suuid);
-            return;
-        }
-        
-        if (!charUUID) {
-            post("Invalid characteristic UUID %s\n", cuuid);
-            return;
-        }
-        
         if (!device)
             return;
         
@@ -1008,30 +1029,33 @@ didWriteValueForCharacteristic:(CBCharacteristic *)characteristic
                     withBytes: (void*)  values
                      ofLength: (size_t) numBytes
 {
+    if (!values && numBytes > 0)
+          return;
+    
+    NSData* dataToWrite = [[NSData alloc] initWithBytes:values
+                                                 length:numBytes];
+    
+    CBUUID* serviceUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:suuid]];
+    CBUUID* charUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:cuuid]];
+    NSUUID* deviceUUID = [self getValidUUID: [[NSString alloc] initWithUTF8String:duuid]];
+    
+    if (!deviceUUID) {
+        post("Invalid device UUID %s\n", duuid);
+        return;
+    }
+    
+    if (!serviceUUID) {
+        post("Invalid service UUID %s\n", suuid);
+        return;
+    }
+    
+    if (!charUUID) {
+        post("Invalid characteristic UUID %s\n", cuuid);
+        return;
+    }
     
     dispatch_async(bleQueue, ^{
-        NSData* dataToWrite = [[NSData alloc] initWithBytes:values
-                                                     length:numBytes];
         
-        
-        CBUUID* serviceUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:suuid]];
-        CBUUID* charUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:cuuid]];
-        NSUUID* deviceUUID = [self getValidUUID: [[NSString alloc] initWithUTF8String:duuid]];
-        
-        if (!deviceUUID) {
-            post("Invalid device UUID %s\n", duuid);
-            return;
-        }
-        
-        if (!serviceUUID) {
-            post("Invalid service UUID %s\n", suuid);
-            return;
-        }
-        
-        if (!charUUID) {
-            post("Invalid characteristic UUID %s\n", cuuid);
-            return;
-        }
         
         CBPeripheral* device = [self getPeriphralWithUUID: deviceUUID];
         
@@ -1062,24 +1086,29 @@ didWriteValueForCharacteristic:(CBCharacteristic *)characteristic
                     withBytes: (void*)  values
                      ofLength: (size_t) numBytes
 {
+    if (!values && numBytes > 0)
+          return;
+    
+    NSData* dataToWrite = [[NSData alloc] initWithBytes:values
+                                                         length:numBytes];
+    
+    CBUUID* serviceUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:suuid]];
+    CBUUID* charUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:cuuid]];
+    
+    if (!serviceUUID) {
+        post("Invalid service UUID %s\n", suuid);
+        return;
+    }
+    
+    if (!charUUID) {
+        post("Invalid characteristic UUID %s\n", cuuid);
+        return;
+    }
     
     dispatch_async(bleQueue, ^{
-        __block NSData* dataToWrite = [[NSData alloc] initWithBytes:values
-                                                             length:numBytes];
         
-        CBUUID* serviceUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:suuid]];
-        CBUUID* charUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:cuuid]];
         CBPeripheral* device = [self getDeviceAtIndex:i];
         
-        if (!serviceUUID) {
-            post("Invalid service UUID %s\n", suuid);
-            return;
-        }
-        
-        if (!charUUID) {
-            post("Invalid characteristic UUID %s\n", cuuid);
-            return;
-        }
         
         if (!device)
             return;
@@ -1211,6 +1240,9 @@ didWriteValueForCharacteristic:(CBCharacteristic *)characteristic
     }
     
     callback();
+}
+
+- (const char *)getDeviceUUIDatIndex:(int)deviceIndex {
 }
 
 @end
