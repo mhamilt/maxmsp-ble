@@ -23,7 +23,7 @@
         manager = [[CBCentralManager alloc] initWithDelegate: self
                                                        queue: bleQueue];
         
-        pendingOperations = [[NSMutableDictionary alloc] init];
+        pendingCallbacks = [[NSMutableDictionary alloc] init];
         shouldReport = YES;
         shouldConnect = NO;
         ignoreUnconnectable = NO;
@@ -117,6 +117,8 @@
 - (void) centralManager:(CBCentralManager *)central
    didConnectPeripheral:(CBPeripheral *)aPeripheral
 {
+    [aPeripheral setDelegate:self];
+    
     if (shouldReport)
     {
         post("Connected to %s\n",
@@ -131,20 +133,16 @@
                                   (aPeripheral.name) ? aPeripheral.name.UTF8String : noNameString,
                                   true);
     
-    NSMutableArray *operations = self->pendingOperations[aPeripheral.identifier];
+    NSMutableArray *callbacks = self->pendingCallbacks[aPeripheral.identifier];
     
-    if (operations.count > 0) {
-        post("Execute request for device %s", aPeripheral.identifier.UUIDString.UTF8String);
-
-        for (void (^operation)(void) in operations) {
-            operation();
+    if (callbacks.count > 0) {
+        for (void (^callback)(void) in callbacks) {
+            callback();
         }
-        
-        [self->pendingOperations removeObjectForKey:aPeripheral.identifier];
+        [self->pendingCallbacks removeObjectForKey:aPeripheral.identifier];
         return;
     }
     
-    [aPeripheral setDelegate:self];
     [aPeripheral discoverServices:nil];
 }
 //------------------------------------------------------------------------------
@@ -738,9 +736,9 @@ didWriteValueForCharacteristic:(CBCharacteristic *)characteristic
         return;
     }
     
-    if (device.state == CBPeripheralStateConnected ||
-        device.state == CBPeripheralStateConnecting)
-        return;
+    if ((device.state == CBPeripheralStateConnected ||
+         device.state == CBPeripheralStateConnecting) && ![device services])
+        [device discoverServices:nil];
     
     post("Connecting to %s", device.identifier.UUIDString.UTF8String);
     
@@ -821,6 +819,8 @@ didWriteValueForCharacteristic:(CBCharacteristic *)characteristic
         void (^callback)(void) = ^{
             CBCharacteristic* characteristic = [device getCharacteristicWithUUID:charUUID
                                                               forServiceWithUUID:serviceUUID];
+            
+            post("Read Callback Device UUID %s", device.identifier.UUIDString.UTF8String);
             if(characteristic)
                 [device readValueForCharacteristic:characteristic];
         };
@@ -883,8 +883,12 @@ didWriteValueForCharacteristic:(CBCharacteristic *)characteristic
                     [device readValueForCharacteristic:characteristic];
             }
         }
+        if(![device services] && self->shouldReport)
+        {
+            post("No Services Available. Discovering Services for device UUID %s", device.identifier.UUIDString.UTF8String);
+            [device discoverServices:nil];
+        }
     };
-    post("Enqueue request for device %s", device.identifier.UUIDString.UTF8String);
     [self enqueueCallback:callback forPeripheral:device];
     
 }
@@ -1190,19 +1194,17 @@ didWriteValueForCharacteristic:(CBCharacteristic *)characteristic
     if (!callback || !device)
         return;
     
-    post("Enqueue request for device %s", device.identifier.UUIDString.UTF8String);
     if (device.state != CBPeripheralStateConnected) {
-        post("Enqueue request for device %s", device.identifier.UUIDString.UTF8String);
         NSUUID *identifier = device.identifier;
         
-        NSMutableArray *operations = pendingOperations[identifier];
+        NSMutableArray *callbacks = pendingCallbacks[identifier];
         
-        if (!operations) {
-            operations = [NSMutableArray array];
-            pendingOperations[identifier] = operations;
+        if (!callbacks) {
+            callbacks = [NSMutableArray array];
+            pendingCallbacks[identifier] = callbacks;
         }
         
-        [operations addObject:[callback copy]];
+        [callbacks addObject:[callback copy]];
         
         [self->manager connectPeripheral:device options:nil];
         return;

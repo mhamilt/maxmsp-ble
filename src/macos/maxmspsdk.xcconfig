@@ -20,6 +20,7 @@ HEADER_SEARCH_PATHS = "$(C74SUPPORT)/max-includes" "$(C74SUPPORT)/msp-includes" 
 FRAMEWORK_SEARCH_PATHS = "$(C74SUPPORT)/max-includes" "$(C74SUPPORT)/msp-includes" "$(C74SUPPORT)/jit-includes"
 
 // (This next path is relative to DSTROOT)
+DSTROOT = $(PROJECT_DIR)
 INSTALL_PATH = max-package/max-ble/externals/
 
 // Special Files

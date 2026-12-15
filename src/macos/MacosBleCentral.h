@@ -24,7 +24,7 @@
     MaxExternalObject* maxObjectRef;
     NSMutableArray *discoveredPeripheralsRSSIs;
     NSMutableArray<CBPeripheral*> *discoveredPeripherals;
-    NSMutableDictionary<NSUUID *, NSMutableArray<void (^)(void)> *> *pendingOperations;
+    NSMutableDictionary<NSUUID *, NSMutableArray<void (^)(void)> *> *pendingCallbacks;
     NSMutableArray *blacklistPeripherals;
     dispatch_queue_t bleQueue;
     CBCentralManager *manager;
