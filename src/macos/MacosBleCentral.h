@@ -71,7 +71,7 @@
            ofDeviceAtIndex:(int)i;
 
 - (void)readAllCharacteristicsOfDeviceWithUUID: (const char*) duuid;
-- (void)readAllCharacteristicOfDeviceAtIndex:(int)i;
+- (void)readAllCharacteristicsOfDeviceAtIndex:(int)i;
 
 - (void)subscribeToCharacteristic: (const char*) cuuid
                         OfService: (const char*) suuid

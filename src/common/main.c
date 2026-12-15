@@ -20,6 +20,7 @@ void* myExternalConstructor()
     maxObjectPtr->maxListSize = 100;
     
     
+    maxObjectPtr->characteristic_discovery_outlet5 = listout(maxObjectPtr);
     maxObjectPtr->device_discovery_outlet4 = listout(maxObjectPtr);
     maxObjectPtr->device_status_outlet3 = listout(maxObjectPtr);
     maxObjectPtr->notify_event_outlet2 = listout(maxObjectPtr);
@@ -149,14 +150,23 @@ void onAnyMessage(MaxExternalObject* maxObjectPtr, t_symbol *s, long argc, t_ato
                     break;
             }
         }
-        else if (argc == 3
-            && atom_gettype(argv + 0) == A_LONG
-            && atom_gettype(argv + 1) == A_SYM
-            && atom_gettype(argv + 2) == A_SYM)
-            bleCentralCReadCharacteristicWithDeviceAtIndex(maxObjectPtr->bleCentral,
-                                                           (int)atom_getlong(argv),
-                                                           atom_getsym(argv + 1)->s_name,
-                                                           atom_getsym(argv + 2)->s_name);
+        else if (argc == 3)
+        {
+            if(atom_gettype(argv + 0) == A_LONG
+               && atom_gettype(argv + 1) == A_SYM
+               && atom_gettype(argv + 2) == A_SYM)
+                bleCentralCReadCharacteristicWithDeviceAtIndex(maxObjectPtr->bleCentral,
+                                                               (int)atom_getlong(argv),
+                                                               atom_getsym(argv + 1)->s_name,
+                                                               atom_getsym(argv + 2)->s_name);
+            if(atom_gettype(argv + 0) == A_SYM
+               && atom_gettype(argv + 1) == A_SYM
+               && atom_gettype(argv + 2) == A_SYM)
+                bleCentralCReadCharacteristicWithDeviceUUID(maxObjectPtr->bleCentral,
+                                                            atom_getsym(argv + 0)->s_name,
+                                                            atom_getsym(argv + 1)->s_name,
+                                                            atom_getsym(argv + 2)->s_name);
+        }
         break;
         cases("report")
         if (argc == 1)
@@ -323,6 +333,9 @@ void inletAssistant(MaxExternalObject* maxObjectPtr,
                     break;
                 case 3:
                     sprintf(destination, "list: output when new device found or on 'found' message");
+                    break;
+                case 4:
+                    sprintf(destination, "list: output when new characteristic found");
                     break;
                 default:
                     sprintf(destination, "some other outlet");

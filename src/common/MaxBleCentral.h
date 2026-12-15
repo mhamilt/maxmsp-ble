@@ -34,7 +34,7 @@ void bleCentralCDisconnectFromDeviceWithUUID (MaxBleCentral *t, const char *uuid
 void bleCentralCRelease         (MaxBleCentral *t);
 void bleCentralCSetMaxObjRef    (MaxBleCentral *t, MaxExternalObject *maxObjRef);
 void bleCentralCGetDeviceList   (MaxBleCentral *t);
-const char* bleCentralCGetDeviceUUID   (MaxBleCentral *t, int deviceIndex);
+bool bleCentralCGetDeviceUUID   (MaxBleCentral *t, int deviceIndex, char buffer, size_t bufferSize);
 int bleCentralCGetNumberOfDevices(MaxBleCentral *t);
 void bleCentralCClearDiscovered (MaxBleCentral *t);
 void bleCentralCGetRssi         (MaxBleCentral *t, int deviceIndex);

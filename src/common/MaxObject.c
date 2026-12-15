@@ -64,3 +64,12 @@ void onRSSIRead(MaxExternalObject* maxObjectPtr, const char* uuid, int rssi)
     atom_setlong(maxObjectPtr->outputList + 2, (t_atom_long) rssi);
     outlet_list (maxObjectPtr->read_event_outlet1, 0L, 3, maxObjectPtr->outputList);
 }
+
+
+void onCharacteristicDiscovery(MaxExternalObject* maxObjectPtr, const char* duuid, const char* suuid, const char* cuuid)
+{
+    atom_setsym(maxObjectPtr->outputList + 0, gensym(duuid));
+    atom_setsym(maxObjectPtr->outputList + 1, gensym(suuid));
+    atom_setsym(maxObjectPtr->outputList + 2, gensym(cuuid));
+    outlet_list (maxObjectPtr->characteristic_discovery_outlet5, 0L, 3, maxObjectPtr->outputList);
+}

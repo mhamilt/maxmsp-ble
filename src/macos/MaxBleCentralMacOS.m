@@ -71,7 +71,7 @@ void bleCentralCGetDeviceList (MaxBleCentral *t)
     [(__bridge MacosBleCentral *)t getFoundDeviceList];
 }
 
-const char* bleCentralCGetDeviceUUID   (MaxBleCentral *t, int deviceIndex)
+bool bleCentralCGetDeviceUUID (MaxBleCentral *t, int deviceIndex, char buffer, size_t bufferSize)                
 {
     return [(__bridge MacosBleCentral *)t getDeviceUUIDatIndex:deviceIndex];
 }
@@ -120,9 +120,10 @@ void bleCentralCReadAllCharacteristicWithDeviceUUID (MaxBleCentral *t, const cha
 {
     [(__bridge MacosBleCentral *)t readAllCharacteristicsOfDeviceWithUUID: duuid];
 }
+
 void bleCentralCReadAllCharacteristicWithDeviceAtIndex (MaxBleCentral *t, int deviceIndex)
 {
-    [(__bridge MacosBleCentral *)t readAllCharacteristicOfDeviceAtIndex: deviceIndex];
+//    [(__bridge MacosBleCentral *)t readAllCharacteristicsOfDeviceAtIndex: deviceIndex];
 }
 
 void bleCentralCSubscribeToCharacteristic (MaxBleCentral *t, int deviceIndex, const char* suuid, const char* cuuid)
