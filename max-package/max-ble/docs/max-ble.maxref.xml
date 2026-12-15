@@ -32,8 +32,12 @@
       <description>Connection outlet: This outlet will output on connection status change. Messages in the format "connected" or "disconnected" followed by "DeviceIndex UUID Name"</description>
     </outlet>
     <outlet id="3" type="list">
-      <digest>Discovery outlet: output on device discovery</digest>
+      <digest>Device Discovery outlet: output on device discovery</digest>
       <description>Discovery outlet: This outlet will output a message when a new device is discovered. Messages in the format "DeviceIndex UUID Name RSSI"</description>
+    </outlet>
+    <outlet id="4" type="list">
+      <digest>Characteristic Discovery outlet: output on characteristic discovery</digest>
+      <description>Characteristic Discovery outlet: This outlet will output a message when a new service characteritic is discovered. Messages in the format "[Device UUID] [Service UUID] [Characteristic UUID]"</description>
     </outlet>
   </outletlist>
 
