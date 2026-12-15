@@ -42,7 +42,8 @@
       allowLocationSimulation = "YES">
       <PathRunnable
          runnableDebuggingMode = "0"
-         FilePath = "/Applications/Max.app">
+         BundleIdentifier = "com.cycling74.Max"
+         FilePath = "/Applications/Max 9.app">
       </PathRunnable>
    </LaunchAction>
    <ProfileAction

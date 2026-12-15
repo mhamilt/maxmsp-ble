@@ -138,6 +138,7 @@ void onAnyMessage(MaxExternalObject* maxObjectPtr, t_symbol *s, long argc, t_ato
         cases("read")
         if (argc == 1)
         {
+            post("read");
             switch (atom_gettype(argv))
             {
                 case A_LONG:                    

@@ -123,7 +123,8 @@ void bleCentralCReadAllCharacteristicWithDeviceUUID (MaxBleCentral *t, const cha
 
 void bleCentralCReadAllCharacteristicWithDeviceAtIndex (MaxBleCentral *t, int deviceIndex)
 {
-//    [(__bridge MacosBleCentral *)t readAllCharacteristicsOfDeviceAtIndex: deviceIndex];
+    post("bleCentralCReadAllCharacteristicWithDeviceAtIndex");
+    [(__bridge MacosBleCentral *)t readAllCharacteristicsOfDeviceAtIndex: deviceIndex];
 }
 
 void bleCentralCSubscribeToCharacteristic (MaxBleCentral *t, int deviceIndex, const char* suuid, const char* cuuid)

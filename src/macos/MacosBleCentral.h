@@ -6,7 +6,7 @@
 #include <objc/runtime.h>
 #include "../common/MaxObject.h"
 #import "CBPeripheral+PeripheralUtility.h"
-#import "PeripheralConnectionManager.h"
+//#import "PeripheralConnectionManager.h"
 
 #ifdef MAXMSP
 #include "ext.h"
@@ -24,8 +24,7 @@
     MaxExternalObject* maxObjectRef;
     NSMutableArray *discoveredPeripheralsRSSIs;
     NSMutableArray<CBPeripheral*> *discoveredPeripherals;
-    NSMutableArray<PeripheralConnectionManager*> *orderedDeviceDict;
-    NSMutableDictionary <NSString*, PeripheralConnectionManager*> *devices;
+    NSMutableDictionary<NSUUID *, NSMutableArray<void (^)(void)> *> *pendingOperations;
     NSMutableArray *blacklistPeripherals;
     dispatch_queue_t bleQueue;
     CBCentralManager *manager;

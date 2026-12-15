@@ -18,12 +18,12 @@
         discoveredPeripherals = [[NSMutableArray alloc] init];
         discoveredPeripheralsRSSIs = [[NSMutableArray alloc] init];
         blacklistPeripherals = [[NSMutableArray alloc] init];
-        orderedDeviceDict = [[NSMutableArray alloc] init];
-        devices = [[NSMutableDictionary alloc] init];
         servicesToScan = [[NSMutableArray alloc] init];
         bleQueue = centralDelegateQueue;
         manager = [[CBCentralManager alloc] initWithDelegate: self
                                                        queue: bleQueue];
+        
+        pendingOperations = [[NSMutableDictionary alloc] init];
         shouldReport = YES;
         shouldConnect = NO;
         ignoreUnconnectable = NO;
@@ -66,17 +66,17 @@
             
             post("------------------------");
         }
-                                
+        
         atom_setsym (maxObjectRef->outputList + 0, gensym(aPeripheral.identifier.UUIDString.UTF8String));
         atom_setsym (maxObjectRef->outputList + 1, gensym((aPeripheral.name) ? aPeripheral.name.UTF8String : noNameString));
         atom_setlong(maxObjectRef->outputList + 2, (t_atom_long) RSSI.intValue);
         outlet_list(maxObjectRef->device_discovery_outlet4, 0L, 3, maxObjectRef->outputList);
     }
     else if (![discoveredPeripherals containsObject: aPeripheral]
-        && ! [blacklistPeripherals containsObject: aPeripheral]
-        && (abs(RSSI.intValue) < abs(rssiSensitivity) && RSSI.intValue < 0)
-        && !(advertisementData[@"kCBAdvDataAppleMfgData"] && ignoreiPhone)
-        )
+             && ! [blacklistPeripherals containsObject: aPeripheral]
+             && (abs(RSSI.intValue) < abs(rssiSensitivity) && RSSI.intValue < 0)
+             && !(advertisementData[@"kCBAdvDataAppleMfgData"] && ignoreiPhone)
+             )
     {
         NSUInteger deviceIndex = discoveredPeripherals.count;
         
@@ -105,11 +105,6 @@
         [discoveredPeripherals addObject:aPeripheral];
         [discoveredPeripheralsRSSIs addObject:RSSI];
         
-        [devices setObject: [[PeripheralConnectionManager alloc] initWithDevice:aPeripheral]
-                    forKey: aPeripheral.identifier.UUIDString];
-        
-        [orderedDeviceDict addObject:devices[aPeripheral.identifier.UUIDString]];
-        
         outputFoundDeviceList(maxObjectRef,
                               deviceIndex,
                               aPeripheral.identifier.UUIDString.UTF8String,
@@ -136,39 +131,18 @@
                                   (aPeripheral.name) ? aPeripheral.name.UTF8String : noNameString,
                                   true);
     
-    PeripheralConnectionManager* connectionManager = devices[aPeripheral.identifier.UUIDString];
-    connectionManager.connectionAttempts = 0;
+    NSMutableArray *operations = self->pendingOperations[aPeripheral.identifier];
     
-//    if (connectionManager.tasks.count)
-//    {
-//        for (PeripheralTask* task in connectionManager.tasks)
-//        {
-//            switch (task.type)
-//            {
-//                case BLEPeripheralRead:
-//                    if(task.service && task.characteristic)
-//                       [self readCharacteristic:task.characteristic.UUIDString.UTF8String
-//                                      OfService:task.service.UUIDString.UTF8String
-//                               ofDeviceWithUUID:aPeripheral.identifier.UUIDString.UTF8String];
-//                    else
-//                        [self readAllCharacteristicsOfDeviceWithUUID:aPeripheral.identifier.UUIDString.UTF8String];
-//                    break;
-//                case BLEPeripheralSubscribe:
-//                    [self subscribeToCharacteristic:task.characteristic.UUIDString.UTF8String
-//                                          OfService:task.service.UUIDString.UTF8String
-//                                   ofDeviceWithUUID:aPeripheral.identifier.UUIDString.UTF8String
-//                                    shouldSubscribe:YES];
-//                    break;
-//                case BLEPeripheralWrite:
-//                    [self writeToCharacteristic:task.characteristic
-//                                      OfService:task.service
-//                                  OfFoundDevice:aPeripheral
-//                                       withData:task.dataToWrite];
-//                    break;
-//            }
-//            [connectionManager.tasks removeObject:task];
-//        }
-//    }
+    if (operations.count > 0) {
+        post("Execute request for device %s", aPeripheral.identifier.UUIDString.UTF8String);
+
+        for (void (^operation)(void) in operations) {
+            operation();
+        }
+        
+        [self->pendingOperations removeObjectForKey:aPeripheral.identifier];
+        return;
+    }
     
     [aPeripheral setDelegate:self];
     [aPeripheral discoverServices:nil];
@@ -176,9 +150,22 @@
 //------------------------------------------------------------------------------
 - (void)centralManagerDidUpdateState:(CBCentralManager *)manager
 {
-    if ([manager state] == CBManagerStatePoweredOn)
-    {
+    switch ([manager state]) {
+            
+        case CBManagerStateUnknown:
+            break;
+        case CBManagerStateResetting:
+            break;
+        case CBManagerStateUnsupported:
+            break;
+        case CBManagerStateUnauthorized:
+            break;
+        case CBManagerStatePoweredOff:
+            break;
+        case CBManagerStatePoweredOn:
+            break;
     }
+    
 }
 //------------------------------------------------------------------------------
 // Invoked whenever an existing connection with the peripheral is torn down.
@@ -191,17 +178,6 @@ didDisconnectPeripheral: (CBPeripheral *)aPeripheral
                                   aPeripheral.identifier.UUIDString.UTF8String,
                                   (aPeripheral.name) ? aPeripheral.name.UTF8String : noNameString,
                                   false);
-    
-    if(devices[aPeripheral.identifier.UUIDString].keepAlive)
-        [central connectPeripheral:aPeripheral
-                           options:nil];
-    else if(error)
-    {
-        post("Error %d: %s Device: %s\n",
-             error.code,
-             error.localizedDescription.UTF8String,
-             aPeripheral.identifier.UUIDString.UTF8String);
-    }
 }
 //------------------------------------------------------------------------------
 // Invoked whenever the central manager fails to create a connection with the peripheral.
@@ -209,16 +185,12 @@ didDisconnectPeripheral: (CBPeripheral *)aPeripheral
 didFailToConnectPeripheral:(CBPeripheral *)aPeripheral
                   error:(NSError *)error
 {
-    PeripheralConnectionManager* connectionManager = devices[aPeripheral.identifier.UUIDString];
-    
-    connectionManager.connectionAttempts++;
-    
-    if(connectionManager.connectionAttempts < connectionManager.maxConnectionAttempts)
-        [central connectPeripheral:aPeripheral
-                           options:nil];
-    else
-        [connectionManager.tasks removeAllObjects];
-    
+    // send failed message out of outlet 3
+    onDeviceConnectionStateChange(maxObjectRef,
+                                  [self getIndexOfDevice:aPeripheral],
+                                  aPeripheral.identifier.UUIDString.UTF8String,
+                                  (aPeripheral.name) ? aPeripheral.name.UTF8String : noNameString,
+                                  false);
     if(shouldReport)
     {
         post("Failed to connect to peripheral: %s Error: %s",
@@ -292,13 +264,13 @@ didFailToConnectPeripheral:(CBPeripheral *)aPeripheral
     dispatch_async(bleQueue, ^{
         self->isSniffing = true;
         if (![self->manager isScanning])
-    {
-        post("Start scanning\n");
-        post("------------------------");
-    }
-    
+        {
+            post("Start scanning\n");
+            post("------------------------");
+        }
+        
         [self->manager scanForPeripheralsWithServices: ((self->servicesToScan.count) ? self->servicesToScan : nil)
-                                    options: @{CBCentralManagerScanOptionAllowDuplicatesKey: @YES}];
+                                              options: @{CBCentralManagerScanOptionAllowDuplicatesKey: @YES}];
     });
 }
 
@@ -317,13 +289,13 @@ didFailToConnectPeripheral:(CBPeripheral *)aPeripheral
 {
     if (!duuid)
         return;
-
+    
     NSString* uuidString =
-        [[NSString alloc] initWithUTF8String:duuid];
-
+    [[NSString alloc] initWithUTF8String:duuid];
+    
     if (!uuidString)
         return;
-
+    
     dispatch_async(bleQueue, ^{
         NSUUID* deviceUUID = [self getValidUUID: uuidString];
         if(deviceUUID)
@@ -397,8 +369,6 @@ didFailToConnectPeripheral:(CBPeripheral *)aPeripheral
         [self->servicesToScan removeAllObjects];
         [self->discoveredPeripherals removeAllObjects];
         [self->discoveredPeripheralsRSSIs removeAllObjects];
-        [self->devices removeAllObjects];
-        [self->orderedDeviceDict removeAllObjects];
     });
 }
 
@@ -421,7 +391,7 @@ didFailToConnectPeripheral:(CBPeripheral *)aPeripheral
 //------------------------------------------------------------------------------
 
 - (void)setRssiSensitivity:(int)newRSSISensitivity
-{    
+{
     dispatch_async(bleQueue, ^{
         self->rssiSensitivity = newRSSISensitivity;
     });
@@ -487,18 +457,18 @@ didFailToConnectPeripheral:(CBPeripheral *)aPeripheral
         buffer == NULL ||
         bufferSize == 0)
         return NO;
-
+    
     CBPeripheral *device = discoveredPeripherals[deviceIndex];
-
+    
     const char *uuid = device.identifier.UUIDString.UTF8String;
-
+    
     size_t requiredSize = strlen(uuid) + 1;
-
+    
     if (requiredSize > bufferSize)
         return NO;
-
+    
     memcpy(buffer, uuid, requiredSize);
-
+    
     return YES;
 }
 
@@ -517,13 +487,7 @@ didFailToConnectPeripheral:(CBPeripheral *)aPeripheral
         CBPeripheral* device = [self getDeviceAtIndex:i];
         
         if (!device)
-                return;
-        
-        self->devices[device.identifier.UUIDString].keepAlive = shouldKeepAlive;
-        if (self->orderedDeviceDict[i].keepAlive)
-            post("keep alive");
-        else
-            post("don't keep alive");
+            return;
         
     });
 }
@@ -700,8 +664,6 @@ didUpdateValueForCharacteristic:(CBCharacteristic *)characteristic
           characteristic.UUID.description.UTF8String : ""),
          valueString.UTF8String,
          propertiesDescription.UTF8String);
-    
-    
 }
 
 //------------------------------------------------------------------------------
@@ -711,7 +673,7 @@ didDiscoverDescriptorsForCharacteristic:(CBCharacteristic *)characteristic
 {
     if (error)
         return;
-
+    
     for (CBDescriptor *descriptor in characteristic.descriptors)
     {
         [peripheral readValueForDescriptor:descriptor];
@@ -775,7 +737,7 @@ didWriteValueForCharacteristic:(CBCharacteristic *)characteristic
         post("Device does not exist");
         return;
     }
-
+    
     if (device.state == CBPeripheralStateConnected ||
         device.state == CBPeripheralStateConnecting)
         return;
@@ -793,134 +755,51 @@ didWriteValueForCharacteristic:(CBCharacteristic *)characteristic
 /// @param device device to blacklist
 - (void)blacklistDevice: (CBPeripheral*) device
 {
-//    [manager cancelPeripheralConnection:device];
-//    NSUInteger index = [discoveredPeripherals indexOfObject:device];
-//    [discoveredPeripheralsRSSIs removeObjectAtIndex:index];
-//    [discoveredPeripherals removeObject:device];
-//    [blacklistPeripherals addObject:device];
-//
-//    for(CBPeripheral* device in discoveredPeripherals)
-//    {
-//        NSUInteger index = [discoveredPeripherals indexOfObject:device];
-//        NSNumber*  rssi  = discoveredPeripheralsRSSIs[index];
-        
-//        outputFoundDeviceList(maxObjectRef,
-//                              index,
-//                              device.identifier.UUIDString.UTF8String,
-//                              rssi.intValue);
-//    }
 }
 
 //------------------------------------------------------------------------------
 #pragma mark Main Peripheral Interface
-
-- (void)forCharacteristic:(const char *)cuuid
-                OfService:(const char *)suuid
-          ofDeviceAtIndex:(int)i
-             performBlock:(void (^)(CBUUID* charUUID, CBUUID* serviceUUID, CBPeripheral* device)) callback
-
-{
-    CBUUID* serviceCBUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:suuid]];
-    CBUUID* characteristicCBUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:cuuid]];
-    
-    if (serviceCBUUID && characteristicCBUUID)
-    {
-        CBPeripheral* device = [self getDeviceAtIndex:i];
-        
-        if (!device)
-            return;
-        
-        switch (device.state)
-        {
-            case CBPeripheralStateDisconnected:
-                post("CBPeripheralStateDisconnected");
-                break;
-            case CBPeripheralStateConnecting:
-                post("CBPeripheralStateConnecting");
-                break;
-            case CBPeripheralStateConnected:
-                post("CBPeripheralStateConnected");
-                break;
-            case CBPeripheralStateDisconnecting:
-                post("CBPeripheralStateDisconnecting");
-                break;
-        }
-        
-        callback(characteristicCBUUID, serviceCBUUID, device);
-        
-    }
-}
-
-//------------------------------------------------------------------------------
-
-- (void) forCharacteristic:(const char *)cuuid
-                 ofService:(const char *)suuid
-                  ofDevice:(const char *)duuid
-              performBlock:(void (^)(CBUUID* charUUID, CBUUID* serviceUUID, CBPeripheral* device)) callback
-{
-    NSUUID* deviceUUID = [self getValidUUID: [[NSString alloc] initWithUTF8String:duuid]];
-    
-    if (deviceUUID)
-    {
-        CBUUID* serviceCBUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:suuid]];
-        CBUUID* characteristicCBUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:cuuid]];
-        
-        if (serviceCBUUID && characteristicCBUUID)
-        {
-            CBPeripheral* device = [self getPeriphralWithUUID: deviceUUID];
-            switch (device.state)
-            {
-                case CBPeripheralStateDisconnected:
-                    post("CBPeripheralStateDisconnected");
-                    break;
-                case CBPeripheralStateConnecting:
-                    post("CBPeripheralStateConnecting");
-                    break;
-                case CBPeripheralStateConnected:
-                    post("CBPeripheralStateConnected");
-                    break;
-                case CBPeripheralStateDisconnecting:
-                    post("CBPeripheralStateDisconnecting");
-                    break;
-            }
-            if (device)
-                callback(characteristicCBUUID, serviceCBUUID, device);
-        }
-    }
-}
-
-
-//------------------------------------------------------------------------------
 
 - (void)readCharacteristic:(const char *)cuuid
                  OfService:(const char *)suuid
           ofDeviceWithUUID:(const char *)duuid
 {
     dispatch_async(bleQueue, ^{
-        [self forCharacteristic:cuuid
-                      ofService:suuid
-                       ofDevice:duuid
-                   performBlock:^(CBUUID *charUUID,
-                                  CBUUID *serviceUUID,
-                                  CBPeripheral *device) {
-            if (device.state != CBPeripheralStateConnected) {
-                PeripheralConnectionManager* connectionManager = self->devices[device.identifier.UUIDString];
-                
-                [connectionManager.tasks addObject:[[PeripheralTask alloc] initWithType:BLEPeripheralRead
-                                                                          serviceCBUUID:serviceUUID
-                                                                   characteristicCBUUID:charUUID
-                                                                                andData:nil]];
-                if (device.state != CBPeripheralStateConnecting)
-                    [self->manager connectPeripheral:device options:nil];
-            }
-            else
-            {
-                CBCharacteristic* characteristic = [device getCharacteristicWithUUID:charUUID
-                                                                  forServiceWithUUID:serviceUUID];
-                if(characteristic)
-                    [device readValueForCharacteristic:characteristic];
-            }
-        }];
+        
+        CBUUID* serviceUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:suuid]];
+        CBUUID* charUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:cuuid]];
+        NSUUID* deviceUUID = [self getValidUUID: [[NSString alloc] initWithUTF8String:duuid]];
+        
+        if (!deviceUUID) {
+            post("Invalid device UUID %s\n", duuid);
+            return;
+        }
+        
+        if (!serviceUUID) {
+            post("Invalid service UUID %s\n", suuid);
+            return;
+        }
+        
+        if (!charUUID) {
+            post("Invalid characteristic UUID %s\n", cuuid);
+            return;
+        }
+        
+        CBPeripheral* device = [self getPeriphralWithUUID: deviceUUID];
+        
+        if(!device)
+            return;
+        
+        void (^callback)(void) = ^{
+            CBCharacteristic* characteristic = [device getCharacteristicWithUUID:charUUID
+                                                              forServiceWithUUID:serviceUUID];
+            if(characteristic)
+                [device readValueForCharacteristic:characteristic];
+        };
+        
+        [self enqueueCallback:callback
+                forPeripheral:device];
+        
     });
 }
 
@@ -931,30 +810,22 @@ didWriteValueForCharacteristic:(CBCharacteristic *)characteristic
            ofDeviceAtIndex:(int)i
 {
     dispatch_async(bleQueue, ^{
-        [self forCharacteristic:cuuid
-                      OfService:suuid
-                ofDeviceAtIndex:i
-                   performBlock:^(CBUUID *charUUID, CBUUID *serviceUUID, CBPeripheral *device)
-         {
-            if (device.state != CBPeripheralStateConnected) {
-                PeripheralConnectionManager* connectionManager = self->devices[device.identifier.UUIDString];
-                
-                [connectionManager.tasks addObject:[[PeripheralTask alloc] initWithType:BLEPeripheralRead
-                                                                          serviceCBUUID:serviceUUID
-                                                                   characteristicCBUUID:charUUID
-                                                                                andData:nil]];
-                if (device.state != CBPeripheralStateConnecting)
-                    [self->manager connectPeripheral:device options:nil];
-            }
-            else
-            {
-                CBCharacteristic* characteristic = [device getCharacteristicWithUUID:charUUID
-                                                                  forServiceWithUUID:serviceUUID];
-                if(characteristic)
-                    [device readValueForCharacteristic:characteristic];
-            }
-        }
-        ];
+        CBUUID* serviceUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:suuid]];
+        CBUUID* charUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:cuuid]];
+        CBPeripheral* device = [self getDeviceAtIndex:i];
+        
+        if (!serviceUUID || !charUUID || !device)
+            return;
+        
+        
+        void (^callback)(void) = ^{
+            CBCharacteristic* characteristic = [device getCharacteristicWithUUID:charUUID
+                                                              forServiceWithUUID:serviceUUID];
+            if(characteristic)
+                [device readValueForCharacteristic:characteristic];
+        };
+        
+        [self enqueueCallback:callback forPeripheral:device];
     });
 }
 
@@ -963,35 +834,24 @@ didWriteValueForCharacteristic:(CBCharacteristic *)characteristic
 - (void)readAllCharacteristicsOfDeviceWithUUID:(const char*)duuid
 {
     dispatch_async(bleQueue, ^{
+        
         NSUUID* deviceUUID = [self getValidUUID: [[NSString alloc] initWithUTF8String:duuid]];
-        if(deviceUUID)
+        
+        if(!deviceUUID)
         {
-            CBPeripheral* device = [self getPeriphralWithUUID: deviceUUID];
-            if (device)
-            {
-                if (device.state != CBPeripheralStateConnected) {
-                    PeripheralConnectionManager* connectionManager = self->devices[device.identifier.UUIDString];
-                    
-                    [connectionManager.tasks addObject:[[PeripheralTask alloc] initWithType:BLEPeripheralRead
-                                                                              serviceCBUUID:nil
-                                                                       characteristicCBUUID:nil
-                                                                                    andData:nil]];
-                    if (device.state != CBPeripheralStateConnecting)
-                        [self->manager connectPeripheral:device options:nil];
-                }
-                else
-                {
-                    for (CBService* service in [device services])
-                    {
-                        for (CBCharacteristic* characteristic in [service characteristics])
-                        {
-                            if (characteristic.properties & CBCharacteristicPropertyRead)
-                                [device readValueForCharacteristic:characteristic];
-                        }
-                    }
-                }
-            }
+            post("Invalid device UUID %s", duuid);
+            return;
         }
+        
+        CBPeripheral* device = [self getPeriphralWithUUID: deviceUUID];
+        
+        if (!device)
+        {
+            post("Invalid device UUID %s", duuid);
+            return;
+        }
+        
+        [self readAllCharacteristicsOfDevice:device];
     });
 }
 
@@ -1007,32 +867,26 @@ didWriteValueForCharacteristic:(CBCharacteristic *)characteristic
             return;
         }
         
-        if (device.state != CBPeripheralStateConnected) {
-            PeripheralConnectionManager* connectionManager = self->devices[device.identifier.UUIDString];
-            
-            if (!connectionManager)
-                      return;
-            
-            [connectionManager.tasks addObject:[[PeripheralTask alloc] initWithType:BLEPeripheralRead
-                                                                      serviceCBUUID:nil
-                                                               characteristicCBUUID:nil
-                                                                            andData:nil]];
-            if (device.state != CBPeripheralStateConnecting)
-                [self->manager connectPeripheral:device options:nil];
-        }
-        else
+        [self readAllCharacteristicsOfDevice:device];
+    });
+}
+
+
+- (void)readAllCharacteristicsOfDevice:(CBPeripheral*) device
+{
+    void (^callback)(void) = ^{
+        for (CBService* service in [device services])
         {
-            for (CBService* service in [device services])
+            for (CBCharacteristic* characteristic in [service characteristics])
             {
-                for (CBCharacteristic* characteristic in [service characteristics])
-                {
-                    if (characteristic.properties & CBCharacteristicPropertyRead)
-                        [device readValueForCharacteristic:characteristic];
-                }
+                if (characteristic.properties & CBCharacteristicPropertyRead)
+                    [device readValueForCharacteristic:characteristic];
             }
         }
-        
-    });
+    };
+    post("Enqueue request for device %s", device.identifier.UUIDString.UTF8String);
+    [self enqueueCallback:callback forPeripheral:device];
+    
 }
 
 //------------------------------------------------------------------------------
@@ -1043,81 +897,102 @@ didWriteValueForCharacteristic:(CBCharacteristic *)characteristic
                   shouldSubscribe:(BOOL)subscriptionStatus
 {
     dispatch_async(bleQueue, ^{
-        __block BOOL shouldSubscribe = subscriptionStatus;
+        BOOL shouldSubscribe = subscriptionStatus;
         
-        [self forCharacteristic:cuuid
-                      ofService:suuid
-                       ofDevice:duuid
-                   performBlock:^(CBUUID *charUUID, CBUUID *serviceUUID, CBPeripheral *device)
-         {
-            if (device.state != CBPeripheralStateConnected) {
-                PeripheralConnectionManager* connectionManager = self->devices[device.identifier.UUIDString];
-                
-                [connectionManager.tasks addObject:[[PeripheralTask alloc] initWithType:BLEPeripheralSubscribe
-                                                                          serviceCBUUID:serviceUUID
-                                                                   characteristicCBUUID:charUUID
-                                                                                andData:nil]];
-                if (device.state != CBPeripheralStateConnecting)
-                    [self->manager connectPeripheral:device options:nil];
-            }
-            else
+        CBUUID* serviceUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:suuid]];
+        CBUUID* charUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:cuuid]];
+        NSUUID* deviceUUID = [self getValidUUID: [[NSString alloc] initWithUTF8String:duuid]];
+        
+        if (!deviceUUID) {
+            post("Invalid device UUID %s\n", duuid);
+            return;
+        }
+        
+        if (!serviceUUID) {
+            post("Invalid service UUID %s\n", suuid);
+            return;
+        }
+        
+        if (!charUUID) {
+            post("Invalid characteristic UUID %s\n", cuuid);
+            return;
+        }
+        
+        CBPeripheral* device = [self getPeriphralWithUUID: deviceUUID];
+        
+        if (!device)
+        {
+            post("Invalid device UUID %s", duuid);
+            return;
+        }
+        
+        void (^callback)(void) = ^{
+            
+            CBCharacteristic* characteristic = [device getCharacteristicWithUUID:charUUID
+                                                              forServiceWithUUID:serviceUUID];
+            if(characteristic)
             {
-                CBCharacteristic* characteristic = [device getCharacteristicWithUUID:charUUID
-                                                                  forServiceWithUUID:serviceUUID];
-                if(characteristic)
-                {
-                    post("%s %s: %s\n",
-                         (shouldSubscribe) ? "Subscribe to" : "Unsubscribe from",
-                         serviceUUID.UUIDString.UTF8String,
-                         charUUID.UUIDString.UTF8String);
-                    
-                    [device setNotifyValue:shouldSubscribe
-                         forCharacteristic:characteristic];
-                }
+                post("%s %s: %s\n",
+                     (shouldSubscribe) ? "Subscribe to" : "Unsubscribe from",
+                     serviceUUID.UUIDString.UTF8String,
+                     charUUID.UUIDString.UTF8String);
+                
+                [device setNotifyValue:shouldSubscribe
+                     forCharacteristic:characteristic];
+                
             }
-        }];
+        };
+        
+        [self enqueueCallback:callback forPeripheral:device];
+        
+        
     });
 }
+
 
 - (void)subscribeToCharacteristic:(const char *)cuuid
                         OfService:(const char *)suuid
                   ofDeviceAtIndex:(int)i
-                  shouldSubscribe:(BOOL)subscriptionStatus
+                  shouldSubscribe:(BOOL)shouldSubscribe
 {
+    
     dispatch_async(bleQueue, ^{
-        __block BOOL shouldSubscribe = subscriptionStatus;
+        CBUUID* serviceUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:suuid]];
+        CBUUID* charUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:cuuid]];
+        CBPeripheral* device = [self getDeviceAtIndex:i];
         
-        [self forCharacteristic:cuuid
-                      OfService:suuid
-                ofDeviceAtIndex:i
-                   performBlock:^(CBUUID *charUUID, CBUUID *serviceUUID, CBPeripheral *device)
-         {
-            if (device.state != CBPeripheralStateConnected) {
-                PeripheralConnectionManager* connectionManager = self->devices[device.identifier.UUIDString];
-                
-                [connectionManager.tasks addObject:[[PeripheralTask alloc] initWithType:BLEPeripheralSubscribe
-                                                                          serviceCBUUID:serviceUUID
-                                                                   characteristicCBUUID:charUUID
-                                                                                andData:nil]];
-                if (device.state != CBPeripheralStateConnecting)
-                    [self->manager connectPeripheral:device options:nil];
-            }
-            else
-            {
-                CBCharacteristic* characteristic = [device getCharacteristicWithUUID:charUUID
-                                                                  forServiceWithUUID:serviceUUID];
-                if(characteristic)
-                {
-                    post("%s %s: %s\n",
-                         (shouldSubscribe) ? "Subscribe to" : "Unsubscribe from",
-                         serviceUUID.UUIDString.UTF8String,
-                         charUUID.UUIDString.UTF8String);
-                    
-                    [device setNotifyValue:shouldSubscribe
-                         forCharacteristic:characteristic];
-                }
-            }
-        }];
+        if (!serviceUUID) {
+            post("Invalid service UUID %s\n", suuid);
+            return;
+        }
+        
+        if (!charUUID) {
+            post("Invalid characteristic UUID %s\n", cuuid);
+            return;
+        }
+        
+        if (!device)
+            return;
+        
+        void (^callback)(void) = ^{
+            CBCharacteristic* characteristic = [device getCharacteristicWithUUID:charUUID
+                                                              forServiceWithUUID:serviceUUID];
+            if(!characteristic)
+                return;
+            
+            post("%s %s: %s\n",
+                 (shouldSubscribe) ? "Subscribe to" : "Unsubscribe from",
+                 serviceUUID.UUIDString.UTF8String,
+                 charUUID.UUIDString.UTF8String);
+            
+            [device setNotifyValue:shouldSubscribe
+                 forCharacteristic:characteristic];
+            
+        };
+        
+        [self enqueueCallback:callback
+                forPeripheral:device];
+        
     });
 }
 
@@ -1130,49 +1005,48 @@ didWriteValueForCharacteristic:(CBCharacteristic *)characteristic
                      ofLength: (size_t) numBytes
 {
     
-//    if (!values && numBytes > 0)
-//        return;
-//
-//    NSData* dataToWrite =
-//        [NSData dataWithBytes:values length:numBytes];
-//
-//    NSString* charUUID =
-//        [[NSString alloc] initWithUTF8String:cuuid];
-//
-//    NSString* serviceUUID =
-//        [[NSString alloc] initWithUTF8String:suuid];
-//
-//    NSString* deviceUUID =
-//        [[NSString alloc] initWithUTF8String:duuid];
-//
-//    if (!charUUID || !serviceUUID || !deviceUUID)
-//        return;
-    
     dispatch_async(bleQueue, ^{
-        __block NSData* dataToWrite = [[NSData alloc] initWithBytes:values
-                                                             length:numBytes];
-        [self forCharacteristic:cuuid
-                      ofService:suuid
-                       ofDevice:duuid
-                   performBlock:^(CBUUID *charUUID, CBUUID *serviceUUID, CBPeripheral *device) {
-            if (device.state != CBPeripheralStateConnected) {
-                PeripheralConnectionManager* connectionManager = self->devices[device.identifier.UUIDString];
-                
-                [connectionManager.tasks addObject:[[PeripheralTask alloc] initWithType:BLEPeripheralWrite
-                                                                          serviceCBUUID:serviceUUID
-                                                                   characteristicCBUUID:charUUID
-                                                                                andData:dataToWrite]];
-                if (device.state != CBPeripheralStateConnecting)
-                    [self->manager connectPeripheral:device options:nil];
-            }
-            else
-            {
-                [self writeToCharacteristic:charUUID
-                                  OfService:serviceUUID
-                              OfFoundDevice:device
-                                   withData:dataToWrite];
-            }
-        }];
+        NSData* dataToWrite = [[NSData alloc] initWithBytes:values
+                                                     length:numBytes];
+        
+        
+        CBUUID* serviceUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:suuid]];
+        CBUUID* charUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:cuuid]];
+        NSUUID* deviceUUID = [self getValidUUID: [[NSString alloc] initWithUTF8String:duuid]];
+        
+        if (!deviceUUID) {
+            post("Invalid device UUID %s\n", duuid);
+            return;
+        }
+        
+        if (!serviceUUID) {
+            post("Invalid service UUID %s\n", suuid);
+            return;
+        }
+        
+        if (!charUUID) {
+            post("Invalid characteristic UUID %s\n", cuuid);
+            return;
+        }
+        
+        CBPeripheral* device = [self getPeriphralWithUUID: deviceUUID];
+        
+        if (!device)
+        {
+            post("Invalid device UUID %s", duuid);
+            return;
+        }
+        
+        void (^callback)(void) = ^{
+            [self writeToCharacteristic:charUUID
+                              OfService:serviceUUID
+                          OfFoundDevice:device
+                               withData:dataToWrite];
+        };
+        
+        [self enqueueCallback:callback
+                forPeripheral:device];
+        
     });
 }
 
@@ -1180,55 +1054,43 @@ didWriteValueForCharacteristic:(CBCharacteristic *)characteristic
 
 - (void)writeToCharacteristic: (const char*) cuuid
                     OfService: (const char*) suuid
-                OfFoundDevice: (int)    deviceIndex
+                OfFoundDevice: (int)    i
                     withBytes: (void*)  values
                      ofLength: (size_t) numBytes
 {
     
-//    if (!values && numBytes > 0)
-//        return;
-//
-//    NSData* dataToWrite =
-//        [NSData dataWithBytes:values length:numBytes];
-//
-//    NSString* charUUID =
-//        [[NSString alloc] initWithUTF8String:cuuid];
-//
-//    NSString* serviceUUID =
-//        [[NSString alloc] initWithUTF8String:suuid];
-//
-//    NSString* deviceUUID =
-//        [[NSString alloc] initWithUTF8String:duuid];
-//
-//    if (!charUUID || !serviceUUID || !deviceUUID)
-//        return;
-    
     dispatch_async(bleQueue, ^{
         __block NSData* dataToWrite = [[NSData alloc] initWithBytes:values
                                                              length:numBytes];
-        [self forCharacteristic:cuuid
-                      OfService:suuid
-                ofDeviceAtIndex:deviceIndex
-                   performBlock:^(CBUUID *charUUID, CBUUID *serviceUUID, CBPeripheral *device)
-         {
-            if (device.state != CBPeripheralStateConnected) {
-                PeripheralConnectionManager* connectionManager = self->devices[device.identifier.UUIDString];
-                
-                [connectionManager.tasks addObject:[[PeripheralTask alloc] initWithType:BLEPeripheralWrite
-                                                                          serviceCBUUID:serviceUUID
-                                                                   characteristicCBUUID:charUUID
-                                                                                andData:dataToWrite]];
-                if (device.state != CBPeripheralStateConnecting)
-                    [self->manager connectPeripheral:device options:nil];
-            }
-            else
-            {
-                [self writeToCharacteristic:charUUID
-                                  OfService:serviceUUID
-                              OfFoundDevice:device
-                                   withData:dataToWrite];
-            }
-        }];
+        
+        CBUUID* serviceUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:suuid]];
+        CBUUID* charUUID = [self getValidCBUUID:[[NSString alloc] initWithUTF8String:cuuid]];
+        CBPeripheral* device = [self getDeviceAtIndex:i];
+        
+        if (!serviceUUID) {
+            post("Invalid service UUID %s\n", suuid);
+            return;
+        }
+        
+        if (!charUUID) {
+            post("Invalid characteristic UUID %s\n", cuuid);
+            return;
+        }
+        
+        if (!device)
+            return;
+        
+        
+        void (^callback)(void) = ^{
+            [self writeToCharacteristic:charUUID
+                              OfService:serviceUUID
+                          OfFoundDevice:device
+                               withData:dataToWrite];
+        };
+        
+        
+        [self enqueueCallback:callback
+                forPeripheral:device];
     });
 }
 
@@ -1240,42 +1102,22 @@ didWriteValueForCharacteristic:(CBCharacteristic *)characteristic
                      withData: (NSData*)  data
 
 {
-//
-//    if (!values && numBytes > 0)
-//        return;
-//
-//    NSData* dataToWrite =
-//        [NSData dataWithBytes:values length:numBytes];
-//
-//    NSString* charUUID =
-//        [[NSString alloc] initWithUTF8String:cuuid];
-//
-//    NSString* serviceUUID =
-//        [[NSString alloc] initWithUTF8String:suuid];
-//
-//    NSString* deviceUUID =
-//        [[NSString alloc] initWithUTF8String:duuid];
-//
-//    if (!charUUID || !serviceUUID || !deviceUUID)
-//        return;
+    CBCharacteristic* characteristic = [device getCharacteristicWithUUID:cuuid
+                                                      forServiceWithUUID:suuid];
+    if(!characteristic)
+        return;
     
-    dispatch_async(bleQueue, ^{
-        CBCharacteristic* characteristic = [device getCharacteristicWithUUID:cuuid
-                                                          forServiceWithUUID:suuid];
-        if(characteristic)
-        {
-            if(characteristic.properties & CBCharacteristicPropertyWriteWithoutResponse)
-                [device writeValue:data
-                 forCharacteristic:characteristic
-                              type:CBCharacteristicWriteWithoutResponse];
-            else if(characteristic.properties & CBCharacteristicPropertyWrite)
-                [device writeValue:data
-                 forCharacteristic:characteristic
-                              type:CBCharacteristicWriteWithResponse];
-            else
-                post("Unable to Write to Chracteritic %s", cuuid.UUIDString.UTF8String);
-        }
-    });
+    if(characteristic.properties & CBCharacteristicPropertyWriteWithoutResponse)
+        [device writeValue:data
+         forCharacteristic:characteristic
+                      type:CBCharacteristicWriteWithoutResponse];
+    else if(characteristic.properties & CBCharacteristicPropertyWrite)
+        [device writeValue:data
+         forCharacteristic:characteristic
+                      type:CBCharacteristicWriteWithResponse];
+    else
+        post("Unable to Write to Chracteritic %s", cuuid.UUIDString.UTF8String);
+    
 }
 
 
@@ -1302,7 +1144,7 @@ didWriteValueForCharacteristic:(CBCharacteristic *)characteristic
     } @catch (NSException *exception) {
         post("%s is not a valid UUID", UUIDString.UTF8String);
     }
-
+    
     return validCBUUID;
 }
 
@@ -1325,6 +1167,11 @@ didWriteValueForCharacteristic:(CBCharacteristic *)characteristic
 
 //------------------------------------------------------------------------------
 
+-(CBPeripheral*) getDeviceWithUUID: (NSUUID*)deviceUUID
+{
+    return [self getPeriphralWithUUID:deviceUUID];
+}
+
 -(CBPeripheral*) getPeriphralWithUUID: (NSUUID*)peripheralUUID
 {
     for (int i = 0; i < discoveredPeripherals.count; i++)
@@ -1336,5 +1183,32 @@ didWriteValueForCharacteristic:(CBCharacteristic *)characteristic
     return nil;
 }
 //------------------------------------------------------------------------------
+
+- (void)enqueueCallback:(void (^)(void))callback
+          forPeripheral:(CBPeripheral *)device
+{
+    if (!callback || !device)
+        return;
+    
+    post("Enqueue request for device %s", device.identifier.UUIDString.UTF8String);
+    if (device.state != CBPeripheralStateConnected) {
+        post("Enqueue request for device %s", device.identifier.UUIDString.UTF8String);
+        NSUUID *identifier = device.identifier;
+        
+        NSMutableArray *operations = pendingOperations[identifier];
+        
+        if (!operations) {
+            operations = [NSMutableArray array];
+            pendingOperations[identifier] = operations;
+        }
+        
+        [operations addObject:[callback copy]];
+        
+        [self->manager connectPeripheral:device options:nil];
+        return;
+    }
+    
+    callback();
+}
 
 @end
