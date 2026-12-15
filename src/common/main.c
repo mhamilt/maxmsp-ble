@@ -37,6 +37,11 @@ void* myExternalConstructor()
 void myExternDestructor(MaxExternalObject* maxObjectPtr)
 {
     bleCentralCRelease(maxObjectPtr->bleCentral);
+    if (maxObjectPtr->outputList)
+    {
+        sysmem_freeptr(maxObjectPtr->outputList);
+        maxObjectPtr->outputList = NULL;
+    }
 }
 //------------------------------------------------------------------------------
 void onBang(MaxExternalObject* maxObjectPtr)
