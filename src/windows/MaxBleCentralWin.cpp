@@ -22,6 +22,12 @@ void bleCentralCStopScan(MaxBleCentral* t)
     ((WinBleCentral*)t)->stop();
 }
 
+
+void bleCentralCSniffScan(MaxBleCentral* t)
+{
+
+}
+
 void bleCentralCConnectToFoundDevice(MaxBleCentral* t, int deviceIndex)
 {
     ((WinBleCentral*)t)->connectToFoundDevice(deviceIndex);
@@ -136,9 +142,9 @@ void bleCentralCScanForServices(MaxBleCentral* t, t_atom* argv, long argc)
     ((WinBleCentral*)t)->scanForService(argv, argc);
 }
 
-void bleCentralCWriteToCharactaristic(MaxBleCentral* t, t_atom* argv, long argc)
+bool bleCentralCWriteToCharactaristic(MaxBleCentral* t, t_atom* argv, long argc)
 {
-
+    return false;
 }
 
 
