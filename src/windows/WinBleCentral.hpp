@@ -1,3 +1,7 @@
+/*
+
+*/
+
 #pragma once
 // Windows BLE Interface
 #include "pch.h"
@@ -104,7 +108,7 @@ private:
 	std::string bluetoothAddressToString(uint64_t);
 	/// @brief
 	/// @param windowsDeviceAddress
-	void connectPeripheral(uint64_t windowsDeviceAddress);
+	void connectPeripheral(uint64_t windowsDeviceAddress);    
 	/// @brief
 	/// @param device
 	void discoverServices(BluetoothLEDevice device);
@@ -119,15 +123,11 @@ private:
 	/// @param eventArgs
 	void didDiscoverPeripheral(BluetoothLEAdvertisementWatcher watcher, BluetoothLEAdvertisementReceivedEventArgs eventArgs);
 	/// @brief
-	void didCancelScanning();
-	/// @brief
-	/// @param device
-	void didConnectPeripheral(BluetoothLEDevice& device);
+	void didCancelScanning();	
 	/// @brief
 	void didDisconnectPeripheral();
 	/// @brief
 	void didFailToConnectPeripheral();
-
 	/// @brief
 	void didFailToDiscoverCharacteristicsForService();
 	/// @brief
@@ -164,26 +164,18 @@ private:
 	/// @return
 	bool isPeripheralNew(BluetoothLEAdvertisementReceivedEventArgs);
 
-	//void readServiceCallback(IAsyncOperation<GattDeviceServicesResult>sender, AsyncStatus status);
-	//void readCharacteristicCallback(IAsyncOperation<GattCharacteristicsResult>sender, AsyncStatus status);
-	/// @brief
-	/// @param maxObjectPtr
-	/// @param index
-	/// @param uuid
-	/// @param rssi
-	void outputFoundDevice(MaxExternalObject* maxObjectPtr, unsigned long index, const char* uuid, int rssi);
-
-	void onCharacteristicRead(MaxExternalObject* maxObjectPtr, const char* suuid, const char* cuuid, uint8_t* byteArray, size_t numBytes);
 	/// @brief keeps the GattCommunication status feedback a little tidier. Simply appends the status to the give string.
 	/// @param  reference to stream to be printed
 	/// @param  GattCommunicationStatus from Async operation
 	void appendGattCommunicationStatus(std::stringstream&, GattCommunicationStatus);
-
+    ///
+    bool isReporting();
 private:
 	/// @brief
 	std::vector<uint64_t> discoveredPeripheralUUIDs;
 	///
-	std::vector<BluetoothLEAdvertisementReceivedEventArgs> discoveredPeripherals;
+	// std::vector<BluetoothLEAdvertisementReceivedEventArgs> discoveredPeripherals;
+    std::vector<BluetoothLEDevice> discoveredPeripherals;
 	///
 	bool shouldReport = true;
 	///
