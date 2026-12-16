@@ -46,10 +46,12 @@ WinBleCentral::~WinBleCentral()
 
 void WinBleCentral::initialize()
 {
-	std::lock_guard<std::mutex> lock(lifecycleMutex);
+    std::lock_guard<std::mutex> lock(lifecycleMutex);
+	
+    if (shuttingDown)
+    return;
 
-	if (shuttingDown)
-		return;
+    weakSelf = weak_from_this();
 
 	shuttingDown = false;
 	connecting = false;
@@ -61,11 +63,11 @@ void WinBleCentral::initialize()
 	bleWatcher = BluetoothLEAdvertisementWatcher();
 	bleWatcher.ScanningMode(BluetoothLEScanningMode::Active);
 
-	std::weak_ptr<WinBleCentral> weakSelf = weak_from_this();
+	
 
 	bleWatcher.Received(
 		winrt::auto_revoke,
-		[weakSelf](
+		[weakSelf = this->weakSelf](
 			BluetoothLEAdvertisementWatcher const& watcher,
 			BluetoothLEAdvertisementReceivedEventArgs const& args)
 		{
@@ -79,7 +81,7 @@ void WinBleCentral::initialize()
 		}
 	);
 
-	// bleWatcher.Received([weakSelf](BluetoothLEAdvertisementWatcher watcher, BluetoothLEAdvertisementReceivedEventArgs eventArgs) 
+	// bleWatcher.Received([weakSelf = this->weakSelf](BluetoothLEAdvertisementWatcher watcher, BluetoothLEAdvertisementReceivedEventArgs eventArgs) 
 	// {
 	//     auto self = weakSelf.lock();
 	// if (!self)
@@ -87,7 +89,7 @@ void WinBleCentral::initialize()
 	//     self->didDiscoverPeripheral(watcher, eventArgs); 
 	// });
 
-	bleWatcher.Stopped([weakSelf](BluetoothLEAdvertisementWatcher watcher, BluetoothLEAdvertisementWatcherStoppedEventArgs eventArgs) {
+	bleWatcher.Stopped([weakSelf = this->weakSelf](BluetoothLEAdvertisementWatcher watcher, BluetoothLEAdvertisementWatcherStoppedEventArgs eventArgs) {
 		auto self = weakSelf.lock();
 		if (!self)
 			return;
@@ -276,10 +278,10 @@ void WinBleCentral::getValueOfCharacteristicOfServiceOfDeviceAtIndex(const char*
 		return;
 	}
 
-	std::weak_ptr<WinBleCentral> weakSelf = weak_from_this();
+	
 
 	BluetoothLEDevice::FromBluetoothAddressAsync(deviceAdvert->BluetoothAddress()).Completed(
-		[weakSelf, charGuid, serviceGuid](IAsyncOperation<BluetoothLEDevice> sender, AsyncStatus status)
+		[weakSelf = this->weakSelf, charGuid, serviceGuid](IAsyncOperation<BluetoothLEDevice> sender, AsyncStatus status)
 		{
 			auto self = weakSelf.lock();
 			if (!self)
@@ -325,9 +327,9 @@ void WinBleCentral::subscribeToCharacteristicOfServiceOfDeviceAtIndex(const char
 	if (!deviceAdvert)
 		return;
 
-	std::weak_ptr<WinBleCentral> weakSelf = weak_from_this();
+	
 	BluetoothLEDevice::FromBluetoothAddressAsync(deviceAdvert->BluetoothAddress()).Completed(
-		[weakSelf, charGuid, serviceGuid](IAsyncOperation<BluetoothLEDevice> sender, AsyncStatus status)
+		[weakSelf = this->weakSelf, charGuid, serviceGuid](IAsyncOperation<BluetoothLEDevice> sender, AsyncStatus status)
 		{
 			auto self = weakSelf.lock();
 			if (!self)
@@ -424,9 +426,9 @@ std::string WinBleCentral::bluetoothAddressToString(uint64_t address)
 //--------------------------------------------------------------------------------------------
 void WinBleCentral::connectPeripheral(uint64_t windowsDeviceAddress)
 {
-	std::weak_ptr<WinBleCentral> weakSelf = weak_from_this();
+	
 	BluetoothLEDevice::FromBluetoothAddressAsync(windowsDeviceAddress).Completed(
-		[weakSelf](IAsyncOperation<BluetoothLEDevice> sender, AsyncStatus status)
+		[weakSelf = this->weakSelf](IAsyncOperation<BluetoothLEDevice> sender, AsyncStatus status)
 		{
 			auto self = weakSelf.lock();
 			if (!self)
@@ -455,9 +457,9 @@ void WinBleCentral::connectPeripheral(uint64_t windowsDeviceAddress)
 
 void WinBleCentral::discoverServices(BluetoothLEDevice device)
 {
-	std::weak_ptr<WinBleCentral> weakSelf = weak_from_this();
+	
 	device.GetGattServicesAsync().Completed(
-		[weakSelf](IAsyncOperation<GattDeviceServicesResult>sender, AsyncStatus status)
+		[weakSelf = this->weakSelf](IAsyncOperation<GattDeviceServicesResult>sender, AsyncStatus status)
 		{
 			auto self = weakSelf.lock();
 			if (!self)
@@ -483,9 +485,9 @@ void WinBleCentral::discoverServices(BluetoothLEDevice device)
 
 void WinBleCentral::discoverCharacteristicsForService(GattDeviceService service)
 {
-	std::weak_ptr<WinBleCentral> weakSelf = weak_from_this();
+	
 	service.GetCharacteristicsAsync().Completed(
-		[weakSelf](IAsyncOperation<GattCharacteristicsResult>sender, AsyncStatus status)
+		[weakSelf = this->weakSelf](IAsyncOperation<GattCharacteristicsResult>sender, AsyncStatus status)
 		{
 			auto self = weakSelf.lock();
 			if (!self)
@@ -512,9 +514,9 @@ void WinBleCentral::discoverCharacteristicsForService(GattDeviceService service)
 
 void WinBleCentral::readValueForCharacteristic(GattCharacteristic& characteristic)
 {
-	std::weak_ptr<WinBleCentral> weakSelf = weak_from_this();
+	
 	characteristic.ReadValueAsync().Completed(
-		[weakSelf, characteristic](IAsyncOperation<GattReadResult> sender, AsyncStatus status)
+		[weakSelf = this->weakSelf, characteristic](IAsyncOperation<GattReadResult> sender, AsyncStatus status)
 		{
 			auto self = weakSelf.lock();
 			if (!self)
@@ -561,8 +563,8 @@ void WinBleCentral::didCancelScanning()
 //--------------------------------------------------------------------------------------------
 void WinBleCentral::didConnectPeripheral(BluetoothLEDevice& device)
 {
-	std::weak_ptr<WinBleCentral> weakSelf = weak_from_this();
-	device.ConnectionStatusChanged([weakSelf](BluetoothLEDevice device, IInspectable const& sender)
+	
+	device.ConnectionStatusChanged([weakSelf = this->weakSelf](BluetoothLEDevice device, IInspectable const& sender)
 		{
 			auto self = weakSelf.lock();
 			if (!self)
@@ -699,9 +701,9 @@ bool WinBleCentral::isPeripheralNew(BluetoothLEAdvertisementReceivedEventArgs ev
 
 void WinBleCentral::forCharacteristicOfServiceOfDevicePerformCallback(winrt::guid charGUID, winrt::guid serviceGUID, BluetoothLEDevice& device, std::function<void(IAsyncOperation<GattCharacteristicsResult>, AsyncStatus)>callback)
 {
-	std::weak_ptr<WinBleCentral> weakSelf = weak_from_this();
+	
 	device.GetGattServicesForUuidAsync(serviceGUID).Completed(
-		[weakSelf, charGUID, callback](IAsyncOperation<GattDeviceServicesResult>sender, AsyncStatus status)
+		[weakSelf = this->weakSelf, charGUID, callback](IAsyncOperation<GattDeviceServicesResult>sender, AsyncStatus status)
 		{
 			auto self = weakSelf.lock();
 			if (!self)
