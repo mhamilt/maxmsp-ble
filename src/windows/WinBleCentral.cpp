@@ -46,12 +46,12 @@ WinBleCentral::~WinBleCentral()
 
 void WinBleCentral::initialize()
 {
-    std::lock_guard<std::mutex> lock(lifecycleMutex);
-	
-    if (shuttingDown)
-    return;
+	std::lock_guard<std::mutex> lock(lifecycleMutex);
 
-    weakSelf = weak_from_this();
+	if (shuttingDown)
+		return;
+
+	weakSelf = weak_from_this();
 
 	shuttingDown = false;
 	connecting = false;
@@ -63,7 +63,7 @@ void WinBleCentral::initialize()
 	bleWatcher = BluetoothLEAdvertisementWatcher();
 	bleWatcher.ScanningMode(BluetoothLEScanningMode::Active);
 
-	
+
 
 	bleWatcher.Received(
 		winrt::auto_revoke,
@@ -278,7 +278,7 @@ void WinBleCentral::getValueOfCharacteristicOfServiceOfDeviceAtIndex(const char*
 		return;
 	}
 
-	
+
 
 	BluetoothLEDevice::FromBluetoothAddressAsync(deviceAdvert->BluetoothAddress()).Completed(
 		[weakSelf = this->weakSelf, charGuid, serviceGuid](IAsyncOperation<BluetoothLEDevice> sender, AsyncStatus status)
@@ -327,7 +327,7 @@ void WinBleCentral::subscribeToCharacteristicOfServiceOfDeviceAtIndex(const char
 	if (!deviceAdvert)
 		return;
 
-	
+
 	BluetoothLEDevice::FromBluetoothAddressAsync(deviceAdvert->BluetoothAddress()).Completed(
 		[weakSelf = this->weakSelf, charGuid, serviceGuid](IAsyncOperation<BluetoothLEDevice> sender, AsyncStatus status)
 		{
@@ -426,7 +426,7 @@ std::string WinBleCentral::bluetoothAddressToString(uint64_t address)
 //--------------------------------------------------------------------------------------------
 void WinBleCentral::connectPeripheral(uint64_t windowsDeviceAddress)
 {
-	
+
 	BluetoothLEDevice::FromBluetoothAddressAsync(windowsDeviceAddress).Completed(
 		[weakSelf = this->weakSelf](IAsyncOperation<BluetoothLEDevice> sender, AsyncStatus status)
 		{
@@ -457,7 +457,7 @@ void WinBleCentral::connectPeripheral(uint64_t windowsDeviceAddress)
 
 void WinBleCentral::discoverServices(BluetoothLEDevice device)
 {
-	
+
 	device.GetGattServicesAsync().Completed(
 		[weakSelf = this->weakSelf](IAsyncOperation<GattDeviceServicesResult>sender, AsyncStatus status)
 		{
@@ -485,7 +485,7 @@ void WinBleCentral::discoverServices(BluetoothLEDevice device)
 
 void WinBleCentral::discoverCharacteristicsForService(GattDeviceService service)
 {
-	
+
 	service.GetCharacteristicsAsync().Completed(
 		[weakSelf = this->weakSelf](IAsyncOperation<GattCharacteristicsResult>sender, AsyncStatus status)
 		{
@@ -514,7 +514,7 @@ void WinBleCentral::discoverCharacteristicsForService(GattDeviceService service)
 
 void WinBleCentral::readValueForCharacteristic(GattCharacteristic& characteristic)
 {
-	
+
 	characteristic.ReadValueAsync().Completed(
 		[weakSelf = this->weakSelf, characteristic](IAsyncOperation<GattReadResult> sender, AsyncStatus status)
 		{
@@ -563,7 +563,7 @@ void WinBleCentral::didCancelScanning()
 //--------------------------------------------------------------------------------------------
 void WinBleCentral::didConnectPeripheral(BluetoothLEDevice& device)
 {
-	
+
 	device.ConnectionStatusChanged([weakSelf = this->weakSelf](BluetoothLEDevice device, IInspectable const& sender)
 		{
 			auto self = weakSelf.lock();
@@ -701,7 +701,7 @@ bool WinBleCentral::isPeripheralNew(BluetoothLEAdvertisementReceivedEventArgs ev
 
 void WinBleCentral::forCharacteristicOfServiceOfDevicePerformCallback(winrt::guid charGUID, winrt::guid serviceGUID, BluetoothLEDevice& device, std::function<void(IAsyncOperation<GattCharacteristicsResult>, AsyncStatus)>callback)
 {
-	
+
 	device.GetGattServicesForUuidAsync(serviceGUID).Completed(
 		[weakSelf = this->weakSelf, charGUID, callback](IAsyncOperation<GattDeviceServicesResult>sender, AsyncStatus status)
 		{
