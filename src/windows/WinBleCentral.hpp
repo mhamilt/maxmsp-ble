@@ -200,5 +200,8 @@ private:
     MaxExternalObject* maxObjectRef;
     ///
     bool shuttingDown = false;
+    ///
     std::mutex lifecycleMutex;
+    ///
+    std::weak_ptr<WinBleCentral> weakSelf;
 };
