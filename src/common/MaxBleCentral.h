@@ -34,7 +34,7 @@ void bleCentralCDisconnectFromDeviceWithUUID (MaxBleCentral *t, const char *uuid
 void bleCentralCRelease         (MaxBleCentral *t);
 void bleCentralCSetMaxObjRef    (MaxBleCentral *t, MaxExternalObject *maxObjRef);
 void bleCentralCGetDeviceList   (MaxBleCentral *t);
-bool bleCentralCGetDeviceUUID   (MaxBleCentral *t, int deviceIndex, char buffer, size_t bufferSize);
+bool bleCentralCGetDeviceUUID   (MaxBleCentral *t, int deviceIndex, char* buffer, size_t bufferSize);
 int bleCentralCGetNumberOfDevices(MaxBleCentral *t);
 void bleCentralCClearDiscovered (MaxBleCentral *t);
 void bleCentralCGetRssi         (MaxBleCentral *t, int deviceIndex);
@@ -52,7 +52,7 @@ void bleCentralCUnsubscribeToCharacteristicWithDeviceUUID (MaxBleCentral *t, con
 void bleCentralCSetRSSIScanThreshold (MaxBleCentral *t, int rssi);
 void bleCentralCSetIgnoreiPhone (MaxBleCentral *t, bool shouldIgnore);
 void bleCentralCScanForServices (MaxBleCentral *t, t_atom* argv, long argc);
-void bleCentralCWriteToCharactaristic (MaxBleCentral *t, t_atom* argv, long argc);
+bool bleCentralCWriteToCharactaristic (MaxBleCentral *t, t_atom* argv, long argc);
 void bleCentralCBlacklistStalledDevices (MaxBleCentral *t);
 
 #if defined _WIN32 || defined _WIN64

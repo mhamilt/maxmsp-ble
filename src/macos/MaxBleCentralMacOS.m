@@ -71,7 +71,7 @@ void bleCentralCGetDeviceList (MaxBleCentral *t)
     [(__bridge MacosBleCentral *)t getFoundDeviceList];
 }
 
-bool bleCentralCGetDeviceUUID (MaxBleCentral *t, int deviceIndex, char buffer, size_t bufferSize)                
+bool bleCentralCGetDeviceUUID (MaxBleCentral *t, int deviceIndex, char* buffer, size_t bufferSize)
 {
     return [(__bridge MacosBleCentral *)t getDeviceUUIDatIndex:deviceIndex];
 }
@@ -175,7 +175,7 @@ void bleCentralCScanForServices (MaxBleCentral *t, t_atom* argv, long argc)
     [(__bridge MacosBleCentral *)t scanForService:argv count:argc];
 }
 
-void bleCentralCWriteToCharactaristic (MaxBleCentral *t, t_atom* argv, long argc)
+bool bleCentralCWriteToCharactaristic (MaxBleCentral *t, t_atom* argv, long argc)
 {
     const char* suuid = atom_getsym(argv + 1)->s_name;
     const char* cuuid = atom_getsym(argv + 2)->s_name;
@@ -204,16 +204,26 @@ void bleCentralCWriteToCharactaristic (MaxBleCentral *t, t_atom* argv, long argc
         }
     }
     
+    if (numBytes == 0)
+    {
+        post("No data to write");
+        return false;
+    }
+    
     void* bytes = malloc(numBytes);
+    
+    if(!bytes){
+        post("Failed to allocate memory for write");
+        return false;
+    }
+    
     numBytes = 0;
-    
-    
     
     for (int i = 3; i < argc; i++)
     {
         if(atom_gettype(argv + i) == A_SYM)
         {
-            memcpy((void*)(bytes + numBytes),
+            memcpy((uint8_t*)(bytes) + numBytes,
                    atom_getsym(argv + i)->s_name,
                    strlen(atom_getsym(argv + i)->s_name));
             numBytes += strlen(atom_getsym(argv + i)->s_name);
@@ -221,7 +231,7 @@ void bleCentralCWriteToCharactaristic (MaxBleCentral *t, t_atom* argv, long argc
         else if(atom_gettype(argv + i) == A_FLOAT)
         {
             float floatValue = atom_getfloat(argv + i);
-            memcpy((void*)(bytes + numBytes), &floatValue, sizeof(float));
+            memcpy((uint8_t*)(bytes) + numBytes, &floatValue, sizeof(float));
             numBytes += sizeof(float);
         }
         else if(atom_gettype(argv + i) == A_LONG)
@@ -229,19 +239,19 @@ void bleCentralCWriteToCharactaristic (MaxBleCentral *t, t_atom* argv, long argc
             if(!(atom_getlong(argv + i) >> 8))
             {
                 uint8_t value = (uint8_t)atom_getlong(argv + i);
-                memcpy((void*)(bytes + numBytes), &value, sizeof(uint8_t));
+                memcpy((uint8_t*)(bytes) + numBytes, &value, sizeof(uint8_t));
                 numBytes += sizeof(uint8_t);
             }
             else if(!(atom_getlong(argv + i) >> 16))
             {
                 int16_t value = (int16_t)atom_getlong(argv + i);
-                memcpy((void*)(bytes + numBytes), &value, sizeof(int16_t));
+                memcpy((uint8_t*)(bytes) + numBytes, &value, sizeof(int16_t));
                 numBytes += sizeof(int16_t);
             }
             else
             {
                 int value = (int)atom_getlong(argv + i);
-                memcpy((void*)(bytes + numBytes), &value, sizeof(int));
+                memcpy((uint8_t*)(bytes) + numBytes, &value, sizeof(int));
                 numBytes += sizeof(int);
             }
         }
@@ -268,6 +278,8 @@ void bleCentralCWriteToCharactaristic (MaxBleCentral *t, t_atom* argv, long argc
                                                      ofLength: numBytes];
     }
     free(bytes);
+    
+    return true;
 }
 
 void bleCentralCBlacklistStalledDevices (MaxBleCentral *t)
