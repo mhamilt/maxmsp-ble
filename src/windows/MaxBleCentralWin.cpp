@@ -1,25 +1,73 @@
 #include "../common/MaxBleCentral.h"
 #include "WinBleCentral.hpp"
 
+#include <memory>
+#include <unordered_map>
+#include <mutex>
+
+static std::mutex centralMutex;
+
+static std::unordered_map<MaxBleCentral*, std::shared_ptr<WinBleCentral>> centralObjects;
+
+static std::shared_ptr<WinBleCentral> getCentral(MaxBleCentral* t)
+{
+    std::lock_guard<std::mutex> lock(centralMutex);
+
+    auto it = centralObjects.find(t);
+
+    if (it == centralObjects.end())
+        return nullptr;
+
+    return it->second;
+}
+
 MaxBleCentral* newBleCentralC(void)
 {
-    return new WinBleCentral;
+
+    auto central = std::make_shared<WinBleCentral>();
+
+    central->initialize();
+
+    MaxBleCentral* rawPointer = central.get();
+
+    {
+        std::lock_guard<std::mutex> lock(centralMutex);
+        centralObjects[rawPointer] = central;
+    }
+
+    return rawPointer;
+    // return new WinBleCentral;
 }
 
 void bleCentralCRelease(MaxBleCentral* t)
 {
-    ((WinBleCentral*)t)->stop();
-    delete ((WinBleCentral*)t);
+std::shared_ptr<WinBleCentral> central;
+
+    {
+        std::lock_guard<std::mutex> lock(centralMutex);
+
+        auto it = centralObjects.find(t);
+
+        if (it == centralObjects.end())
+            return;
+
+        central = std::move(it->second);
+        centralObjects.erase(it);
+    }
+
+    central->shutdown();
 }
 
 void bleCentralCScan(MaxBleCentral* t)
 {
-    ((WinBleCentral*)t)->scan();
+    if (auto central = getCentral(t))
+        central->scan();
 }
 
 void bleCentralCStopScan(MaxBleCentral* t)
 {
-    ((WinBleCentral*)t)->stop();
+    if (auto central = getCentral(t))
+        central->stop();
 }
 
 
@@ -30,35 +78,42 @@ void bleCentralCSniffScan(MaxBleCentral* t)
 
 void bleCentralCConnectToFoundDevice(MaxBleCentral* t, int deviceIndex)
 {
-    ((WinBleCentral*)t)->connectToFoundDevice(deviceIndex);
+    if (auto central = getCentral(t))
+        central->connectToFoundDevice(deviceIndex);
 }
 
 void bleCentralCConnectToDeviceWithUUID(MaxBleCentral* t, const char* uuid)
 {
-    ((WinBleCentral*)t)->connectToDeviceWithUUID(uuid);
+    if (auto central = getCentral(t))
+        central->connectToDeviceWithUUID(uuid);
 }
 
 void bleCentralCConnectToDeviceWithName(MaxBleCentral* t, const char* name)
 {
-    ((WinBleCentral*)t)->connectToDeviceWithName(name);
+    if (auto central = getCentral(t))
+        central->connectToDeviceWithName(name);
 }
 
 void bleCentralCDisconnectFromFoundDevice(MaxBleCentral* t, int deviceIndex) {
-    ((WinBleCentral*)t)->disconnectFromFoundDevice(deviceIndex);
+    if (auto central = getCentral(t))
+        central->disconnectFromFoundDevice(deviceIndex);
 }
 
 void bleCentralCDisconnectFromDeviceWithUUID(MaxBleCentral* t, const char* uuid) {
-    ((WinBleCentral*)t)->disconnectFromDeviceWithUUID(uuid);
+    if (auto central = getCentral(t))
+        central->disconnectFromDeviceWithUUID(uuid);
 }
 
 void bleCentralCSetMaxObjRef(MaxBleCentral* t, MaxExternalObject* maxObjRef)
 {
-    ((WinBleCentral*)t)->setMaxObjectRef(maxObjRef);
+    if (auto central = getCentral(t))
+        central->setMaxObjectRef(maxObjRef);
 }
 
 void bleCentralCGetDeviceList(MaxBleCentral* t)
 {
-    ((WinBleCentral*)t)->getFoundDeviceList();
+    if (auto central = getCentral(t))
+        central->getFoundDeviceList();
 }
 
 const char* bleCentralCGetDeviceUUID(MaxBleCentral* t, int deviceIndex)
@@ -73,35 +128,42 @@ int bleCentralCGetNumberOfDevices(MaxBleCentral* t)
 
 void bleCentralCClearDiscovered(MaxBleCentral* t)
 {
-    ((WinBleCentral*)t)->clearDicoveredPeripherals();
+    if (auto central = getCentral(t))
+        central->clearDicoveredPeripherals();
 }
 void bleCentralCGetRssi(MaxBleCentral* t, int deviceIndex)
 {
-    ((WinBleCentral*)t)->getRssiOfFoundDevice(deviceIndex);
+    if (auto central = getCentral(t))
+        central->getRssiOfFoundDevice(deviceIndex);
 }
 void bleCentralCSetRSSISensitity(MaxBleCentral* t, int rssiLimit)
 {
-    ((WinBleCentral*)t)->setRssiSensitivity(abs(rssiLimit));
+    if (auto central = getCentral(t))
+        central->setRssiSensitivity(abs(rssiLimit));
 }
 void bleCentralCSetReporting(MaxBleCentral* t, bool shouldReport)
 {
-    ((WinBleCentral*)t)->setReporting(shouldReport);
+    if (auto central = getCentral(t))
+        central->setReporting(shouldReport);
 }
 
 void bleCentralCShouldKeepDeviceAtIndexAlive(MaxBleCentral* t, int deviceIndex, bool shouldKeepAlive) 
 {
-    ((WinBleCentral*)t)->setDeviceShouldKeepAlive(deviceIndex, shouldKeepAlive);
+    if (auto central = getCentral(t))
+        central->setDeviceShouldKeepAlive(deviceIndex, shouldKeepAlive);
 }
 void bleCentralCReadCharacteristicWithDeviceUUID(MaxBleCentral* t, const char* duuid, const char* suuid, const char* cuuid) 
 {
 }
 void bleCentralCReadCharacteristicWithDeviceAtIndex(MaxBleCentral* t, int deviceIndex, const char* suuid, const char* cuuid) 
 {
-    ((WinBleCentral*)t)->getValueOfCharacteristicOfServiceOfDeviceAtIndex(cuuid, suuid, deviceIndex);
+    if (auto central = getCentral(t))
+        central->getValueOfCharacteristicOfServiceOfDeviceAtIndex(cuuid, suuid, deviceIndex);
 }
 void bleCentralCReadAllCharacteristicWithDeviceUUID(MaxBleCentral* t, const char* duuid) 
 {
-    ((WinBleCentral*)t)->connectToDeviceWithUUID(duuid);
+    if (auto central = getCentral(t))
+        central->connectToDeviceWithUUID(duuid);
 }
 void bleCentralCReadAllCharacteristicWithDeviceAtIndex(MaxBleCentral* t, int deviceIndex) 
 {
@@ -109,7 +171,8 @@ void bleCentralCReadAllCharacteristicWithDeviceAtIndex(MaxBleCentral* t, int dev
 
 void bleCentralCSubscribeToCharacteristic(MaxBleCentral* t, int deviceIndex, const char* suuid, const char* cuuid)
 {
-    ((WinBleCentral*)t)->subscribeToCharacteristicOfServiceOfDeviceAtIndex(cuuid, suuid, deviceIndex);
+    if (auto central = getCentral(t))
+        central->subscribeToCharacteristicOfServiceOfDeviceAtIndex(cuuid, suuid, deviceIndex);
 }
 
 void bleCentralCSubscribeToCharacteristicWithDeviceUUID(MaxBleCentral* t, const char* duuid, const char* suuid, const char* cuuid)
@@ -131,15 +194,18 @@ void bleCentralCUnsubscribeToCharacteristicWithDeviceUUID(MaxBleCentral* t, cons
 
 void bleCentralCSetRSSIScanThreshold(MaxBleCentral* t, int rssiLimit)
 {
-    ((WinBleCentral*)t)->setRssiSensitivity(abs(rssiLimit));
+    if (auto central = getCentral(t))
+        central->setRssiSensitivity(abs(rssiLimit));
 }
 void bleCentralCSetIgnoreiPhone(MaxBleCentral* t, bool shouldIgnore)
 {
-    ((WinBleCentral*)t)->setIgnoreiPhone(shouldIgnore);
+    if (auto central = getCentral(t))
+        central->setIgnoreiPhone(shouldIgnore);
 }
 void bleCentralCScanForServices(MaxBleCentral* t, t_atom* argv, long argc)
 {
-    ((WinBleCentral*)t)->scanForService(argv, argc);
+    if (auto central = getCentral(t))
+        central->scanForService(argv, argc);
 }
 
 bool bleCentralCWriteToCharactaristic(MaxBleCentral* t, t_atom* argv, long argc)

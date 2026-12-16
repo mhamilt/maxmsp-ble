@@ -7,6 +7,7 @@
 #include <iomanip>
 #include <string>
 #include <functional>
+#include <vector>
 #include "ext.h"
 #include "..\common\MaxObject.h"
 
@@ -32,12 +33,15 @@ using namespace winrt::Windows::Devices::Bluetooth::GenericAttributeProfile;
 
 /// @brief Bluetooth Low Energy Central Delegate Class
 ///        The structure of the WinBleClass mimic that of the central manager delegate of the CoreBluetooth API
-class WinBleCentral
+class WinBleCentral : public std::enable_shared_from_this<WinBleCentral>
 {
 
 public:
     WinBleCentral();
     ~WinBleCentral();
+
+    // void initialize();
+    // void shutdown();
     /// @brief
     void scan();
     /// @brief
@@ -206,4 +210,7 @@ private:
     bool connecting = false;
     /// @brief pointer to max object that own the WinBleCentral object
     MaxExternalObject* maxObjectRef;
+    ///
+    bool shuttingDown = false;
+    std::mutex lifecycleMutex;
 };
