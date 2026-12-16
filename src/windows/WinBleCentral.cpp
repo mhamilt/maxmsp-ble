@@ -126,12 +126,20 @@ void WinBleCentral::scan() {
     object_post((t_object *)maxObjectRef, "Start Scanning\n");
   bleWatcher.Start();
 }
+
+void WinBleCentral::setSniffing(bool sniff) {
+  isSniffing = sniff;  
+}
+
 void WinBleCentral::scanForService(t_atom *serviceUUID, long argc) {
   if (shouldReport)
     object_post((t_object *)maxObjectRef, "Not yet implemented on Windows");
 }
 //--------------------------------------------------------------------------------------------
-void WinBleCentral::stop() { bleWatcher.Stop(); }
+void WinBleCentral::stop() {
+  isSniffing = false;
+  bleWatcher.Stop();
+}
 //--------------------------------------------------------------------------------------------
 void WinBleCentral::connectToFoundDevice(int deviceIndex) {
   uint64_t deviceAddress =

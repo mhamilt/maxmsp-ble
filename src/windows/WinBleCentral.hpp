@@ -42,6 +42,8 @@ public:
 	void scanForService(t_atom* serviceUUID, long argc);
 	/// @brief
 	void stop();
+    ///
+    void setSniffing(bool sniff);
 	/// @brief
 	/// @param deviceIndex
 	void connectToFoundDevice(int deviceIndex);
@@ -192,6 +194,8 @@ private:
 	MaxExternalObject* maxObjectRef;
 	///
 	bool shuttingDown = false;
+    ///
+    bool isSniffing = false;
 	///
 	std::mutex lifecycleMutex;
 	///

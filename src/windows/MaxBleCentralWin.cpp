@@ -61,7 +61,10 @@ std::shared_ptr<WinBleCentral> central;
 void bleCentralCScan(MaxBleCentral* t)
 {
     if (auto central = getCentral(t))
+    {
+        setSniffing(false);
         central->scan();
+    }
 }
 
 void bleCentralCStopScan(MaxBleCentral* t)
@@ -73,7 +76,11 @@ void bleCentralCStopScan(MaxBleCentral* t)
 
 void bleCentralCSniffScan(MaxBleCentral* t)
 {
-
+    if (auto central = getCentral(t))
+    {
+        setSniffing(true);
+        central->scan();
+    }
 }
 
 void bleCentralCConnectToFoundDevice(MaxBleCentral* t, int deviceIndex)
