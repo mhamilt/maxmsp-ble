@@ -31,12 +31,28 @@ winrt::guid charUUIDToGUID(const char* uuid)
 //--------------------------------------------------------------------------------------------
 WinBleCentral::WinBleCentral()
 {
+    
     bleWatcher.Received([this](BluetoothLEAdvertisementWatcher watcher, BluetoothLEAdvertisementReceivedEventArgs eventArgs) {this->didDiscoverPeripheral(watcher, eventArgs); });
     bleWatcher.Stopped([this](BluetoothLEAdvertisementWatcher watcher, BluetoothLEAdvertisementWatcherStoppedEventArgs eventArgs) {this->didCancelScanning(); });
 }
 //--------------------------------------------------------------------------------------------
 WinBleCentral::~WinBleCentral()
 {
+    shuttingDown = true;
+    // Stop scanning if the watcher is running
+    if (bleWatcher.Status() == BluetoothLEAdvertisementWatcherStatus::Started)
+        bleWatcher.Stop();
+    
+    // Unregister advertisement watcher event handlers
+    bleWatcher.Received(nullptr);
+    bleWatcher.Stopped(nullptr);
+
+    // Clear discovered devices
+    discoveredPeripherals.clear();
+    discoveredPeripheralUUIDs.clear();
+
+    // Release Max object reference
+    maxObjectRef = nullptr;
 }
 //--------------------------------------------------------------------------------------------
 void WinBleCentral::scan()
