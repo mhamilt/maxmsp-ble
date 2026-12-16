@@ -31,9 +31,20 @@ winrt::guid charUUIDToGUID(const char* uuid)
 //--------------------------------------------------------------------------------------------
 WinBleCentral::WinBleCentral()
 {
-    
-    bleWatcher.Received([this](BluetoothLEAdvertisementWatcher watcher, BluetoothLEAdvertisementReceivedEventArgs eventArgs) {this->didDiscoverPeripheral(watcher, eventArgs); });
-    bleWatcher.Stopped([this](BluetoothLEAdvertisementWatcher watcher, BluetoothLEAdvertisementWatcherStoppedEventArgs eventArgs) {this->didCancelScanning(); });
+    std::weak_ptr<WinBleCentral> weakSelf = weak_from_this();
+    bleWatcher.Received([weakSelf](BluetoothLEAdvertisementWatcher watcher, BluetoothLEAdvertisementReceivedEventArgs eventArgs) 
+    {
+        auto self = weakSelf.lock();
+    if (!self)
+        return;
+        self->didDiscoverPeripheral(watcher, eventArgs); 
+    });
+    bleWatcher.Stopped([weakSelf](BluetoothLEAdvertisementWatcher watcher, BluetoothLEAdvertisementWatcherStoppedEventArgs eventArgs) {
+        auto self = weakSelf.lock();
+    if (!self)
+        return;
+        self->didCancelScanning(); 
+    });
 }
 //--------------------------------------------------------------------------------------------
 WinBleCentral::~WinBleCentral()
@@ -146,7 +157,10 @@ void WinBleCentral::getFoundDeviceList()
 //--------------------------------------------------------------------------------------------
 void WinBleCentral::setRssiSensitivity(int rssiSensitivity)
 {
-    this->rssiSensitivity = rssiSensitivity;
+            auto self = weakSelf.lock();
+    if (!self)
+        return;
+    self->rssiSensitivity = rssiSensitivity;
 }
 
 //--------------------------------------------------------------------------------------------
@@ -192,25 +206,27 @@ void WinBleCentral::getValueOfCharacteristicOfServiceOfDeviceAtIndex(const char*
         BluetoothLEDevice::FromBluetoothAddressAsync(deviceAdvert->BluetoothAddress()).Completed(
             [=](IAsyncOperation<BluetoothLEDevice> sender, AsyncStatus status)
             {
-
+        auto self = weakSelf.lock();
+    if (!self)
+        return;
                
                 if (auto device = sender.GetResults(); device && status == winrt::Windows::Foundation::AsyncStatus::Completed)
                 {
                     
-                    this->forCharacteristicOfServiceOfDevicePerformCallback(charGuid,
+                    self->forCharacteristicOfServiceOfDevicePerformCallback(charGuid,
                         serviceGuid, 
                         device, 
                         [=](IAsyncOperation<GattCharacteristicsResult>sender, AsyncStatus status) 
                         {
                             if (auto result = sender.GetResults(); result)
                             {
-                                this->didDiscoverCharacteristicsForService(result.Characteristics(), result.Status());
+                                self->didDiscoverCharacteristicsForService(result.Characteristics(), result.Status());
                             }
                         });
                 }
                 else
                 {
-                    this->didFailToConnectPeripheral();
+                    self->didFailToConnectPeripheral();
                 }
             });
     }
@@ -219,55 +235,77 @@ void WinBleCentral::getValueOfCharacteristicOfServiceOfDeviceAtIndex(const char*
 
 void WinBleCentral::subscribeToCharacteristicOfServiceOfDeviceAtIndex(const char* cuuid, const char* suuid, int deviceIndex)
 {
-    
     post("subscribe to %s", cuuid);
     winrt::guid charGuid = charUUIDToGUID(cuuid);
     winrt::guid serviceGuid = charUUIDToGUID(suuid);
+    
     auto deviceAdvert = getDeviceAtIndex(deviceIndex);
+    if (!deviceAdvert)
+       return;
 
-    if (deviceAdvert)
-    {
-        post("device exists");
-        BluetoothLEDevice::FromBluetoothAddressAsync(deviceAdvert->BluetoothAddress()).Completed(
-            [=](IAsyncOperation<BluetoothLEDevice> sender, AsyncStatus status)
-            {
-                if (auto device = sender.GetResults(); device && status == winrt::Windows::Foundation::AsyncStatus::Completed)
+    std::weak_ptr<WinBleCentral> weakSelf = weak_from_this();
+    BluetoothLEDevice::FromBluetoothAddressAsync(deviceAdvert->BluetoothAddress()).Completed(
+            [weakSelf](IAsyncOperation<BluetoothLEDevice> sender, AsyncStatus status)
+            {            
+                auto self = weakSelf.lock();
+                if (!self)
+                    return;
+                
+
+                if (status != winrt::Windows::Foundation::AsyncStatus::Completed
                 {
-                    post("device connected");
-                    this->forCharacteristicOfServiceOfDevicePerformCallback(charGuid,
-                        serviceGuid,
-                        device,
-                        [=](IAsyncOperation<GattCharacteristicsResult>sender, AsyncStatus status)
-                        {
+                    self->didFailToConnectPeripheral();
+                    return;
+                }
+
+                auto device = sender.GetResults();
+
+                if (!device)
+                {
+                    self->didFailToConnectPeripheral();
+                    return;
+                }
+
+                post("device connected");
+
+                self->forCharacteristicOfServiceOfDevicePerformCallback(charGuid,
+                    serviceGuid,
+                    device,
+                    [=](IAsyncOperation<GattCharacteristicsResult>sender, AsyncStatus status)
+                    {
+                            auto self = weakSelf.lock();
+                            if (!self)
+                                return;
+
+                            auto result = sender.GetResults()
+
+                            if (!result)
+                                return;
                             
-                            if (auto result = sender.GetResults(); result)
+                            post("got characteristics");
+
+                            for (auto& character : result.Characteristics())
                             {
-                                post("got characteristics");
-                                for (auto& character : result.Characteristics())
-                                {
-                                    post("%s", winrtGuidToString(character.Uuid()).c_str() );
-                                    this->subscriptionHandler = TypedEventHandler<GattCharacteristic, GattValueChangedEventArgs>([this](GattCharacteristic characteristic, GattValueChangedEventArgs args)
-                                        {
-                                            post("subscribe");
-                                        });
-                                    character.ValueChanged(this->subscriptionHandler);
-                                    character.WriteClientCharacteristicConfigurationDescriptorAsync(GattClientCharacteristicConfigurationDescriptorValue::Notify).Completed(
-                                        [this, &character](IAsyncOperation<GattCommunicationStatus>sender, AsyncStatus status)
-                                        {
-                                            post("write config sync status %d: %d", (int)status, (int)sender.GetResults());
-                                            
-                                        });                                    
-                                }                                
+                                post("%s", winrtGuidToString(character.Uuid()).c_str() );
+                                // self->subscriptionHandler = TypedEventHandler<GattCharacteristic, GattValueChangedEventArgs>([weakSelf](GattCharacteristic characteristic, GattValueChangedEventArgs args)
+                                // {
+                                //     auto self = weakSelf.lock();
+                                //     if (!self)
+                                //         return;
+                                //     post("subscribe");
+                                // });
+                                // character.ValueChanged(self->subscriptionHandler);
+                                // character.WriteClientCharacteristicConfigurationDescriptorAsync(GattClientCharacteristicConfigurationDescriptorValue::Notify).Completed(
+                                // [](IAsyncOperation<GattCommunicationStatus>sender, AsyncStatus status)
+                                // {
+                                //     post("write config sync status %d: %d", (int)status, (int)sender.GetResults());
+                                // });
                             }
-                        });
-                }
-                else
-                {
-                    this->didFailToConnectPeripheral();
-                }
+                    });
             });
-    }
 }
+
+
 //--------------------------------------------------------------------------------------------
 
 BluetoothLEAdvertisementReceivedEventArgs* WinBleCentral::getDeviceAtIndex(int i)
@@ -301,75 +339,87 @@ std::string WinBleCentral::bluetoothAddressToString(uint64_t address)
 //--------------------------------------------------------------------------------------------
 void WinBleCentral::connectPeripheral(uint64_t windowsDeviceAddress)
 {
+    std::weak_ptr<WinBleCentral> weakSelf = weak_from_this();
     BluetoothLEDevice::FromBluetoothAddressAsync(windowsDeviceAddress).Completed(
-        [this](IAsyncOperation<BluetoothLEDevice> sender, AsyncStatus status)
+        [weakSelf](IAsyncOperation<BluetoothLEDevice> sender, AsyncStatus status)
         {
+            auto self = weakSelf.lock();
+    if (!self)
+        return;
             if (auto device = sender.GetResults(); device)
             {
                 switch (status)
                 {
                 case winrt::Windows::Foundation::AsyncStatus::Completed:
-                    this->didConnectPeripheral(device);
+                    self->didConnectPeripheral(device);
                     break;
                 case winrt::Windows::Foundation::AsyncStatus::Canceled:
                 case winrt::Windows::Foundation::AsyncStatus::Error:
                 case winrt::Windows::Foundation::AsyncStatus::Started:
-                    this->didFailToConnectPeripheral();
+                    self->didFailToConnectPeripheral();
                 }
             }
             else
             {
-                this->didFailToConnectPeripheral();
+                self->didFailToConnectPeripheral();
             }
         });
 }
 
 void WinBleCentral::discoverServices(BluetoothLEDevice device)
 {
+    std::weak_ptr<WinBleCentral> weakSelf = weak_from_this();
     device.GetGattServicesAsync().Completed(
-        [this](IAsyncOperation<GattDeviceServicesResult>sender, AsyncStatus status)
+        [weakSelf](IAsyncOperation<GattDeviceServicesResult>sender, AsyncStatus status)
         {
+            auto self = weakSelf.lock();
+    if (!self)
+        return;
             if (GattDeviceServicesResult result = sender.get(); result)
             {
                 switch (status)
                 {
                 case winrt::Windows::Foundation::AsyncStatus::Completed:
-                    this->didDiscoverServices(result.Services(), result.Status());
+                    self->didDiscoverServices(result.Services(), result.Status());
                     break;
                 case winrt::Windows::Foundation::AsyncStatus::Canceled:
                 case winrt::Windows::Foundation::AsyncStatus::Error:
                 case winrt::Windows::Foundation::AsyncStatus::Started:
-                    this->didFailToDiscoverServices();
+                    self->didFailToDiscoverServices();
                 }
             }
             else
             {
-                this->didFailToDiscoverServices();
+                self->didFailToDiscoverServices();
             }
         });
 }
 
 void WinBleCentral::discoverCharacteristicsForService(GattDeviceService service)
 {
+    std::weak_ptr<WinBleCentral> weakSelf = weak_from_this();
     service.GetCharacteristicsAsync().Completed(
-        [this](IAsyncOperation<GattCharacteristicsResult>sender, AsyncStatus status)
+        [weakSelf](IAsyncOperation<GattCharacteristicsResult>sender, AsyncStatus status)
         {
+            auto self = weakSelf.lock();
+    if (!self)
+        return;
             if (GattCharacteristicsResult result = sender.get(); result)
             {
                 switch (status)
                 {
                 case winrt::Windows::Foundation::AsyncStatus::Completed:
-                    this->didDiscoverCharacteristicsForService(result.Characteristics(), result.Status());
+                    self->didDiscoverCharacteristicsForService(result.Characteristics(), result.Status());
                     break;
                 case winrt::Windows::Foundation::AsyncStatus::Canceled:
                 case winrt::Windows::Foundation::AsyncStatus::Error:
                 case winrt::Windows::Foundation::AsyncStatus::Started:
-                    this->didFailToDiscoverCharacteristicsForService();
+                    self->didFailToDiscoverCharacteristicsForService();
                 }
             }
             else
             {
-                this->didFailToDiscoverCharacteristicsForService();
+                self->didFailToDiscoverCharacteristicsForService();
             }
         });
 }
@@ -379,22 +429,25 @@ void WinBleCentral::readValueForCharacteristic(GattCharacteristic& characteristi
     characteristic.ReadValueAsync().Completed(
         [this, characteristic](IAsyncOperation<GattReadResult> sender, AsyncStatus status)
         {
+            auto self = weakSelf.lock();
+    if (!self)
+        return;
             if (GattReadResult  result = sender.get(); result)
             {
                 switch (status)
                 {
                 case winrt::Windows::Foundation::AsyncStatus::Completed:
-                    this->didReadValueForCharacteristic(characteristic, result.Value(), result.Status());
+                    self->didReadValueForCharacteristic(characteristic, result.Value(), result.Status());
                     break;
                 case winrt::Windows::Foundation::AsyncStatus::Canceled:
                 case winrt::Windows::Foundation::AsyncStatus::Error:
                 case winrt::Windows::Foundation::AsyncStatus::Started:
-                    this->didFailToReadValueForCharacteristic();
+                    self->didFailToReadValueForCharacteristic();
                 }
             }
             else
             {
-                this->didFailToReadValueForCharacteristic();
+                self->didFailToReadValueForCharacteristic();
             }
         });
 }
@@ -421,8 +474,12 @@ void WinBleCentral::didCancelScanning()
 //--------------------------------------------------------------------------------------------
 void WinBleCentral::didConnectPeripheral(BluetoothLEDevice& device)
 {    
-    device.ConnectionStatusChanged([this](BluetoothLEDevice device, IInspectable const&sender) 
+    std::weak_ptr<WinBleCentral> weakSelf = weak_from_this();
+    device.ConnectionStatusChanged([weakSelf](BluetoothLEDevice device, IInspectable const&sender) 
         {
+            auto self = weakSelf.lock();
+    if (!self)
+        return;
             switch (device.ConnectionStatus())
             {
             case BluetoothConnectionStatus::Connected:
@@ -569,7 +626,7 @@ void WinBleCentral::forCharacteristicOfServiceOfDevicePerformCallback(winrt::gui
             }
             else
             {
-                this->didFailToDiscoverServices();
+                self->didFailToDiscoverServices();
             }
         }
     );
