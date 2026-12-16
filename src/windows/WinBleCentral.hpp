@@ -7,29 +7,15 @@
 #include <iomanip>
 #include <string>
 #include <functional>
+#include <mutex>
 #include <vector>
 #include "ext.h"
 #include "..\common\MaxObject.h"
 
-using winrt::Windows::Devices::Bluetooth::BluetoothConnectionStatus;
-using winrt::Windows::Devices::Bluetooth::BluetoothLEDevice;
-using winrt::Windows::Devices::Bluetooth::Advertisement::BluetoothLEAdvertisement;
-using winrt::Windows::Devices::Bluetooth::Advertisement::BluetoothLEAdvertisementReceivedEventArgs;
-using winrt::Windows::Devices::Bluetooth::Advertisement::BluetoothLEAdvertisementWatcher;
-using winrt::Windows::Devices::Bluetooth::Advertisement::BluetoothLEAdvertisementWatcherStoppedEventArgs;
-using winrt::Windows::Devices::Bluetooth::GenericAttributeProfile::GattCharacteristic;
-using winrt::Windows::Devices::Bluetooth::GenericAttributeProfile::GattCharacteristicProperties;
-using winrt::Windows::Devices::Bluetooth::GenericAttributeProfile::GattCharacteristicsResult;
-using winrt::Windows::Devices::Bluetooth::GenericAttributeProfile::GattCommunicationStatus;
-using winrt::Windows::Devices::Bluetooth::GenericAttributeProfile::GattDeviceService;
-using winrt::Windows::Devices::Bluetooth::GenericAttributeProfile::GattDeviceServicesResult;
-using winrt::Windows::Devices::Bluetooth::GenericAttributeProfile::GattSession;
-using winrt::Windows::Storage::Streams::DataWriter;
-using winrt::Windows::Devices::Bluetooth::GenericAttributeProfile::GattWriteOption;
-using winrt::Windows::Devices::Bluetooth::BluetoothCacheMode;
-using namespace winrt::Windows::Foundation;
-using namespace winrt::Windows::Foundation::Collections;
+using namespace winrt::Windows::Devices::Bluetooth::Advertisement;
 using namespace winrt::Windows::Devices::Bluetooth::GenericAttributeProfile;
+using namespace winrt::Windows::Devices::Bluetooth;
+using namespace winrt::Windows::Storage::Streams;
 
 /// @brief Bluetooth Low Energy Central Delegate Class
 ///        The structure of the WinBleClass mimic that of the central manager delegate of the CoreBluetooth API
@@ -40,8 +26,8 @@ public:
     WinBleCentral();
     ~WinBleCentral();
 
-    // void initialize();
-    // void shutdown();
+    void initialize();
+    void shutdown();
     /// @brief
     void scan();
     /// @brief
