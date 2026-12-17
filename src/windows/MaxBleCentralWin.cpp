@@ -62,7 +62,7 @@ void bleCentralCScan(MaxBleCentral* t)
 {
     if (auto central = getCentral(t))
     {
-        setSniffing(false);
+        central->setSniffing(false);
         central->scan();
     }
 }
@@ -78,7 +78,7 @@ void bleCentralCSniffScan(MaxBleCentral* t)
 {
     if (auto central = getCentral(t))
     {
-        setSniffing(true);
+        central->setSniffing(true);
         central->scan();
     }
 }

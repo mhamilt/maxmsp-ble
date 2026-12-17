@@ -42,8 +42,8 @@ public:
 	void scanForService(t_atom* serviceUUID, long argc);
 	/// @brief
 	void stop();
-    ///
-    void setSniffing(bool sniff);
+	///
+	void setSniffing(bool sniff);
 	/// @brief
 	/// @param deviceIndex
 	void connectToFoundDevice(int deviceIndex);
@@ -60,7 +60,7 @@ public:
 	/// @param uuid
 	void disconnectFromDeviceWithUUID(const char* uuid);
 	/// @brief
-	void clearDicoveredPeripherals();
+	void clearDiscoveredPeripherals();
 	/// @brief
 	/// @param deviceIndex
 	void getRssiOfFoundDevice(int deviceIndex);
@@ -100,7 +100,7 @@ public:
 
 private:
 
-	BluetoothLEAdvertisementReceivedEventArgs* getDeviceAtIndex(int i);
+	BluetoothLEDevice* getDeviceAtIndex(int i);
 
 	/// @brief
 	/// @param
@@ -110,7 +110,7 @@ private:
 	std::string bluetoothAddressToString(uint64_t);
 	/// @brief
 	/// @param windowsDeviceAddress
-	void connectPeripheral(uint64_t windowsDeviceAddress);    
+	void connectPeripheral(uint64_t windowsDeviceAddress);
 	/// @brief
 	/// @param device
 	void discoverServices(BluetoothLEDevice device);
@@ -125,7 +125,7 @@ private:
 	/// @param eventArgs
 	void didDiscoverPeripheral(BluetoothLEAdvertisementWatcher watcher, BluetoothLEAdvertisementReceivedEventArgs eventArgs);
 	/// @brief
-	void didCancelScanning();	
+	void didCancelScanning();
 	/// @brief
 	void didDisconnectPeripheral();
 	/// @brief
@@ -170,14 +170,15 @@ private:
 	/// @param  reference to stream to be printed
 	/// @param  GattCommunicationStatus from Async operation
 	void appendGattCommunicationStatus(std::stringstream&, GattCommunicationStatus);
-    ///
-    bool isReporting();
+	///
+	bool isReporting();
+	BluetoothLEDevice* getFoundDeviceWithUUID(uint64_t windowsDeviceAddress);
 private:
 	/// @brief
 	std::vector<uint64_t> discoveredPeripheralUUIDs;
 	///
 	// std::vector<BluetoothLEAdvertisementReceivedEventArgs> discoveredPeripherals;
-    std::vector<BluetoothLEDevice> discoveredPeripherals;
+	std::vector<BluetoothLEDevice> discoveredPeripherals;
 	///
 	bool shouldReport = true;
 	///
@@ -186,16 +187,14 @@ private:
 	int rssiSensitivity = 127;
 	///
 	BluetoothLEAdvertisementWatcher bleWatcher;
-	/// HC: 
-	TypedEventHandler<GattCharacteristic, GattValueChangedEventArgs> subscriptionHandler;
 	/// @brief
 	bool connecting = false;
 	/// @brief pointer to max object that own the WinBleCentral object
 	MaxExternalObject* maxObjectRef;
 	///
 	bool shuttingDown = false;
-    ///
-    bool isSniffing = false;
+	///
+	bool isSniffing = false;
 	///
 	std::mutex lifecycleMutex;
 	///
