@@ -3,10 +3,13 @@
 #include <stddef.h>
 #include <wchar.h>
 #include <stdbool.h>
+#ifdef MAXMSP
 #include "ext.h"
+#include "ext_proto.h"
 #include "ext_obex.h"
-#include "z_dsp.h"
-#include "buffer.h"
+#else
+#include "m_pd.h"
+#endif
 //------------------------------------------------------------------------------
 #ifdef _WIN32
     typedef wchar_t t_char;
@@ -17,8 +20,6 @@
 typedef void MacosBleCentralRef;
 typedef struct _MaxExternalObject
 {
-    t_pxobject x_obj;
-    t_symbol*  x_arrayname;
     MacosBleCentralRef* bleCentral;
     void*   read_event_outlet1;
     void*   notify_event_outlet2;

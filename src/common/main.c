@@ -2,9 +2,15 @@
  * max-ble: A MAXMSP BLE Object
  */
 //------------------------------------------------------------------------------
-#define MAXMSP
-#include "ext.h"
-#include "ext_proto.h"
+#ifdef MAXMSP
+    #include "ext.h"
+    #include "ext_proto.h"
+    #include "MaxObject.h"
+#else
+    extern "C" {
+        #include "m_pd.h"
+    }
+#endif
 #include "MaxObject.h"
 #include "MaxBleCentral.h"
 #include "SwitchString.h"
