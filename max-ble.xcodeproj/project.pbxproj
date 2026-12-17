@@ -13,6 +13,9 @@
 		58B9213D27BD92310074582D /* MaxBleCentralMacOS.m in Sources */ = {isa = PBXBuildFile; fileRef = 58B9213127BD92310074582D /* MaxBleCentralMacOS.m */; settings = {COMPILER_FLAGS = "-D MAXMSP"; }; };
 		58B9213E27BD92310074582D /* MacosBleCentral.m in Sources */ = {isa = PBXBuildFile; fileRef = 58B9213327BD92310074582D /* MacosBleCentral.m */; settings = {COMPILER_FLAGS = "-D MAXMSP"; }; };
 		58B9213F27BD92310074582D /* CBPeripheral+PeripheralUtility.m in Sources */ = {isa = PBXBuildFile; fileRef = 58B9213727BD92310074582D /* CBPeripheral+PeripheralUtility.m */; settings = {COMPILER_FLAGS = "-D MAXMSP"; }; };
+		8406854330D4460B0069565A /* MaxBleCentralMacOS.m in Sources */ = {isa = PBXBuildFile; fileRef = 58B9213127BD92310074582D /* MaxBleCentralMacOS.m */; settings = {COMPILER_FLAGS = "-D PD"; }; };
+		8406854430D4460B0069565A /* MacosBleCentral.m in Sources */ = {isa = PBXBuildFile; fileRef = 58B9213327BD92310074582D /* MacosBleCentral.m */; settings = {COMPILER_FLAGS = "-D PD"; }; };
+		8406854530D4460B0069565A /* CBPeripheral+PeripheralUtility.m in Sources */ = {isa = PBXBuildFile; fileRef = 58B9213727BD92310074582D /* CBPeripheral+PeripheralUtility.m */; settings = {COMPILER_FLAGS = "-D PD"; }; };
 		8482116230D3505D00219C9F /* main.c in Sources */ = {isa = PBXBuildFile; fileRef = 58B9212C27BD92310074582D /* main.c */; settings = {COMPILER_FLAGS = "-D PD"; }; };
 		8482116330D3505D00219C9F /* MaxObject.c in Sources */ = {isa = PBXBuildFile; fileRef = 58B9212827BD92310074582D /* MaxObject.c */; settings = {COMPILER_FLAGS = "-D PD"; }; };
 /* End PBXBuildFile section */
@@ -286,6 +289,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				8406854330D4460B0069565A /* MaxBleCentralMacOS.m in Sources */,
+				8406854430D4460B0069565A /* MacosBleCentral.m in Sources */,
+				8406854530D4460B0069565A /* CBPeripheral+PeripheralUtility.m in Sources */,
 				8482116230D3505D00219C9F /* main.c in Sources */,
 				8482116330D3505D00219C9F /* MaxObject.c in Sources */,
 			);
