@@ -6,8 +6,50 @@
 //
 
 #import "CBPeripheral+PeripheralUtility.h"
+#import <objc/runtime.h>
 
 @implementation CBPeripheral (PeripheralUtility)
+
+static char discoveryQueueKey;
+
+-(NSMutableArray<NSArray*>*) discoveryQueue
+{
+    NSMutableArray *queue =
+        objc_getAssociatedObject(self, &discoveryQueueKey);
+
+    if (!queue)
+    {
+        queue = [NSMutableArray array];
+
+        objc_setAssociatedObject(
+            self,
+            &discoveryQueueKey,
+            queue,
+            OBJC_ASSOCIATION_RETAIN_NONATOMIC
+        );
+    }
+
+    return queue;
+}
+
+-(void) enqueueDiscoveryRequest:(NSArray*)request
+{
+    [[self discoveryQueue] addObject:request];
+}
+
+-(NSArray*) dequeueDiscoveryRequest
+{
+    NSMutableArray *queue = [self discoveryQueue];
+
+    if (queue.count == 0)
+        return nil;
+
+    NSArray *request = queue.firstObject;
+    [queue removeObjectAtIndex:0];
+
+    return request;
+}
+
 - (CBService *)getServiceWithUUID:(CBUUID *)serviceUUID
 {
     if (!serviceUUID)

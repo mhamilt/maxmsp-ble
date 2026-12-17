@@ -6,6 +6,7 @@
 //
 
 #import <CoreBluetooth/CoreBluetooth.h>
+#import <objc/runtime.h>
 #ifdef MAXMSP
 #include "ext.h"
 #else
@@ -22,6 +23,10 @@ NS_ASSUME_NONNULL_BEGIN
 
 -(CBCharacteristic*) getCharacteristicWithUUID:(CBUUID*)characteristicUUID
                             forServiceWithUUID:(CBUUID*)serviceUUID;
+
+-(void) enqueueDiscoveryRequest:(NSArray*)request;
+-(nullable NSArray*) dequeueDiscoveryRequest;
+
 @end
 
 NS_ASSUME_NONNULL_END
