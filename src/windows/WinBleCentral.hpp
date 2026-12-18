@@ -175,11 +175,16 @@ private:
 	bool isReporting();
 	BluetoothLEDevice* getFoundDeviceWithUUID(uint64_t windowsDeviceAddress);
 private:
+	struct DiscoveredPeripheral
+	{
+		BluetoothLEDevice device;
+		int16_t rssi;
+	};
 	/// @brief
 	std::vector<uint64_t> discoveredPeripheralUUIDs;
 	///
 	// std::vector<BluetoothLEAdvertisementReceivedEventArgs> discoveredPeripherals;
-	std::vector<BluetoothLEDevice> discoveredPeripherals;
+	std::vector<DiscoveredPeripheral> discoveredPeripherals;
 	///
 	bool shouldReport = true;
 	///
