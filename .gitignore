@@ -377,6 +377,7 @@ package/
 sysbuild/
 externals/
 max-package/max-ble/externals/
+pd-package/**/*.pd_darwin
 
 *.zip
 /DerivedData
