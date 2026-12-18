@@ -526,7 +526,7 @@ void WinBleCentral::didDiscoverPeripheral(
 	BluetoothLEAdvertisementReceivedEventArgs eventArgs) {
 	
 	auto rssi = eventArgs.RawSignalStrengthInDBm();
-	
+
 	if (abs(rssi) > rssiSensitivity)
 		return
 	
@@ -540,7 +540,6 @@ void WinBleCentral::didDiscoverPeripheral(
 
     if (it != discoveredPeripherals.end())
     {
-        // Already discovered: update RSSI.
         it->rssi = rssi;
         return;
     }
