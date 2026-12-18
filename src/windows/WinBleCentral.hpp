@@ -180,11 +180,10 @@ private:
 		BluetoothLEDevice device;
 		int16_t rssi;
 	};
+	std::vector<DiscoveredPeripheral> discoveredPeripherals;
 	/// @brief
 	std::vector<uint64_t> discoveredPeripheralUUIDs;
 	///
-	// std::vector<BluetoothLEAdvertisementReceivedEventArgs> discoveredPeripherals;
-	std::vector<DiscoveredPeripheral> discoveredPeripherals;
 	///
 	bool shouldReport = true;
 	///
