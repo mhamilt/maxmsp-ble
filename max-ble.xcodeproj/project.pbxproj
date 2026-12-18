@@ -16,6 +16,7 @@
 		8406854330D4460B0069565A /* MaxBleCentralMacOS.m in Sources */ = {isa = PBXBuildFile; fileRef = 58B9213127BD92310074582D /* MaxBleCentralMacOS.m */; settings = {COMPILER_FLAGS = "-D PD"; }; };
 		8406854430D4460B0069565A /* MacosBleCentral.m in Sources */ = {isa = PBXBuildFile; fileRef = 58B9213327BD92310074582D /* MacosBleCentral.m */; settings = {COMPILER_FLAGS = "-D PD"; }; };
 		8406854530D4460B0069565A /* CBPeripheral+PeripheralUtility.m in Sources */ = {isa = PBXBuildFile; fileRef = 58B9213727BD92310074582D /* CBPeripheral+PeripheralUtility.m */; settings = {COMPILER_FLAGS = "-D PD"; }; };
+		8406854A30D568D00069565A /* CoreBluetooth.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 589D3E792448204C00FFA01E /* CoreBluetooth.framework */; };
 		8482116230D3505D00219C9F /* main.c in Sources */ = {isa = PBXBuildFile; fileRef = 58B9212C27BD92310074582D /* main.c */; settings = {COMPILER_FLAGS = "-D PD"; }; };
 		8482116330D3505D00219C9F /* MaxObject.c in Sources */ = {isa = PBXBuildFile; fileRef = 58B9212827BD92310074582D /* MaxObject.c */; settings = {COMPILER_FLAGS = "-D PD"; }; };
 /* End PBXBuildFile section */
@@ -43,7 +44,9 @@
 		58F0AC04242E3110004FE028 /* max-ble.mxo */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "max-ble.mxo"; sourceTree = BUILT_PRODUCTS_DIR; };
 		58F0AC0E242E3241004FE028 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.11.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		58F0AC10242E3248004FE028 /* CoreBluetooth.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreBluetooth.framework; path = Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.11.sdk/System/Library/Frameworks/CoreBluetooth.framework; sourceTree = DEVELOPER_DIR; };
-		8482115E30D3503D00219C9F /* pd-ble.bundle */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "pd-ble.bundle"; sourceTree = BUILT_PRODUCTS_DIR; };
+		8406854630D548590069565A /* pdsdk.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; path = pdsdk.xcconfig; sourceTree = "<group>"; };
+		8406854830D54DCD0069565A /* max_pd.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = max_pd.h; sourceTree = "<group>"; };
+		8482115E30D3503D00219C9F /* pd_ble.pd_darwin */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = pd_ble.pd_darwin; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -59,6 +62,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				8406854A30D568D00069565A /* CoreBluetooth.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -79,7 +83,7 @@
 			isa = PBXGroup;
 			children = (
 				58F0AC04242E3110004FE028 /* max-ble.mxo */,
-				8482115E30D3503D00219C9F /* pd-ble.bundle */,
+				8482115E30D3503D00219C9F /* pd_ble.pd_darwin */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -101,6 +105,7 @@
 				58B9212B27BD92310074582D /* MaxObject.h */,
 				58B9212827BD92310074582D /* MaxObject.c */,
 				58B9212A27BD92310074582D /* SwitchString.h */,
+				8406854830D54DCD0069565A /* max_pd.h */,
 			);
 			path = common;
 			sourceTree = "<group>";
@@ -114,6 +119,7 @@
 				58B9213227BD92310074582D /* CBPeripheral+PeripheralUtility.h */,
 				58B9213727BD92310074582D /* CBPeripheral+PeripheralUtility.m */,
 				58B9212E27BD92310074582D /* maxmspsdk.xcconfig */,
+				8406854630D548590069565A /* pdsdk.xcconfig */,
 				58B9213927BD92310074582D /* Info.plist */,
 			);
 			path = macos;
@@ -157,21 +163,21 @@
 			productReference = 58F0AC04242E3110004FE028 /* max-ble.mxo */;
 			productType = "com.apple.product-type.bundle";
 		};
-		8482115D30D3503D00219C9F /* pd-ble */ = {
+		8482115D30D3503D00219C9F /* pd_ble */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 8482115F30D3503D00219C9F /* Build configuration list for PBXNativeTarget "pd-ble" */;
+			buildConfigurationList = 8482115F30D3503D00219C9F /* Build configuration list for PBXNativeTarget "pd_ble" */;
 			buildPhases = (
 				8482115A30D3503D00219C9F /* Sources */,
 				8482115B30D3503D00219C9F /* Frameworks */,
-				8482115C30D3503D00219C9F /* Resources */,
+				8406854930D55AA30069565A /* PD Install */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
-			name = "pd-ble";
+			name = pd_ble;
 			productName = "pd-ble";
-			productReference = 8482115E30D3503D00219C9F /* pd-ble.bundle */;
+			productReference = 8482115E30D3503D00219C9F /* pd_ble.pd_darwin */;
 			productType = "com.apple.product-type.bundle";
 		};
 /* End PBXNativeTarget section */
@@ -205,20 +211,10 @@
 			projectRoot = "";
 			targets = (
 				58F0ABFA242E3110004FE028 /* max-ble */,
-				8482115D30D3503D00219C9F /* pd-ble */,
+				8482115D30D3503D00219C9F /* pd_ble */,
 			);
 		};
 /* End PBXProject section */
-
-/* Begin PBXResourcesBuildPhase section */
-		8482115C30D3503D00219C9F /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXRezBuildPhase section */
 		58F0AC00242E3110004FE028 /* Rez */ = {
@@ -270,6 +266,24 @@
 			shellPath = /bin/sh;
 			shellScript = "echo start\nif [[ ! \"$(ls -A max-sdk-base)\" ]]; then \ngit submodule update --init;\necho \"error: Max SDK not present, try building again\"\nexit 1\nfi\n";
 		};
+		8406854930D55AA30069565A /* PD Install */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "PD Install";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "#zip -r max-package/max-ble.zip max-package/max-ble -x \"*.DS_Store\"\ncp -r \"pd-package/pd_ble/pd_ble.pd_darwin/Contents/MacOS/pd_ble\" \"${HOME}/Documents/Pd/externals/pd_ble/pd_ble.pd_darwin\"\n";
+		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -302,7 +316,6 @@
 /* Begin XCBuildConfiguration section */
 		2FBBEAD008F335010078DB84 /* Development */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 58B9212E27BD92310074582D /* maxmspsdk.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = YES;
 				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
@@ -340,7 +353,6 @@
 		};
 		2FBBEAD108F335010078DB84 /* Deployment */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 58B9212E27BD92310074582D /* maxmspsdk.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = YES;
 				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
@@ -463,142 +475,31 @@
 		};
 		8482116030D3503D00219C9F /* Development */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 8406854630D548590069565A /* pdsdk.xcconfig */;
 			buildSettings = {
-				ALWAYS_SEARCH_USER_PATHS = NO;
-				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
-				CLANG_ANALYZER_NONNULL = YES;
-				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
-				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
-				CLANG_ENABLE_MODULES = YES;
+				CLANG_CXX_LIBRARY = "compiler-default";
 				CLANG_ENABLE_OBJC_ARC = YES;
 				CLANG_ENABLE_OBJC_WEAK = YES;
-				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
-				CLANG_WARN_BOOL_CONVERSION = YES;
-				CLANG_WARN_COMMA = YES;
-				CLANG_WARN_CONSTANT_CONVERSION = YES;
-				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
-				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
-				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
-				CLANG_WARN_EMPTY_BODY = YES;
-				CLANG_WARN_ENUM_CONVERSION = YES;
-				CLANG_WARN_INFINITE_RECURSION = YES;
-				CLANG_WARN_INT_CONVERSION = YES;
-				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
-				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
-				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
-				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
-				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
-				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
-				CLANG_WARN_STRICT_PROTOTYPES = YES;
-				CLANG_WARN_SUSPICIOUS_MOVE = YES;
-				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
-				CLANG_WARN_UNREACHABLE_CODE = YES;
-				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				CODE_SIGN_STYLE = Automatic;
-				COMBINE_HIDPI_IMAGES = YES;
-				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
-				DEBUG_INFORMATION_FORMAT = dwarf;
-				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				ENABLE_TESTABILITY = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
-				GCC_C_LANGUAGE_STANDARD = gnu17;
-				GCC_DYNAMIC_NO_PIC = NO;
-				GCC_NO_COMMON_BLOCKS = YES;
-				GCC_OPTIMIZATION_LEVEL = 0;
-				GCC_PREPROCESSOR_DEFINITIONS = (
-					"DEBUG=1",
-					"$(inherited)",
-				);
-				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
-				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
-				GCC_WARN_UNDECLARED_SELECTOR = YES;
-				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
-				GCC_WARN_UNUSED_FUNCTION = YES;
-				GCC_WARN_UNUSED_VARIABLE = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				INFOPLIST_KEY_NSPrincipalClass = "";
-				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Bundles";
-				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MACOSX_DEPLOYMENT_TARGET = 14.3;
-				MARKETING_VERSION = 1.0;
-				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
-				MTL_FAST_MATH = YES;
-				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = "private.me.pd-ble";
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = macosx;
-				SKIP_INSTALL = YES;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				WRAPPER_EXTENSION = bundle;
+				CLANG_LINK_OBJC_RUNTIME = YES;
+				CODE_SIGN_IDENTITY = "";
+				CODE_SIGN_STYLE = Manual;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ONLY_ACTIVE_ARCH = NO;
 			};
 			name = Development;
 		};
 		8482116130D3503D00219C9F /* Deployment */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 8406854630D548590069565A /* pdsdk.xcconfig */;
 			buildSettings = {
-				ALWAYS_SEARCH_USER_PATHS = NO;
-				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
-				CLANG_ANALYZER_NONNULL = YES;
-				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
-				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
-				CLANG_ENABLE_MODULES = YES;
+				CLANG_CXX_LIBRARY = "compiler-default";
 				CLANG_ENABLE_OBJC_ARC = YES;
 				CLANG_ENABLE_OBJC_WEAK = YES;
-				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
-				CLANG_WARN_BOOL_CONVERSION = YES;
-				CLANG_WARN_COMMA = YES;
-				CLANG_WARN_CONSTANT_CONVERSION = YES;
-				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
-				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
-				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
-				CLANG_WARN_EMPTY_BODY = YES;
-				CLANG_WARN_ENUM_CONVERSION = YES;
-				CLANG_WARN_INFINITE_RECURSION = YES;
-				CLANG_WARN_INT_CONVERSION = YES;
-				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
-				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
-				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
-				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
-				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
-				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
-				CLANG_WARN_STRICT_PROTOTYPES = YES;
-				CLANG_WARN_SUSPICIOUS_MOVE = YES;
-				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
-				CLANG_WARN_UNREACHABLE_CODE = YES;
-				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				CODE_SIGN_STYLE = Automatic;
-				COMBINE_HIDPI_IMAGES = YES;
-				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
-				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				ENABLE_NS_ASSERTIONS = NO;
-				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
-				GCC_C_LANGUAGE_STANDARD = gnu17;
-				GCC_NO_COMMON_BLOCKS = YES;
-				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
-				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
-				GCC_WARN_UNDECLARED_SELECTOR = YES;
-				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
-				GCC_WARN_UNUSED_FUNCTION = YES;
-				GCC_WARN_UNUSED_VARIABLE = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				INFOPLIST_KEY_NSPrincipalClass = "";
-				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Bundles";
-				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MACOSX_DEPLOYMENT_TARGET = 14.3;
-				MARKETING_VERSION = 1.0;
-				MTL_ENABLE_DEBUG_INFO = NO;
-				MTL_FAST_MATH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = "private.me.pd-ble";
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = macosx;
-				SKIP_INSTALL = YES;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				WRAPPER_EXTENSION = bundle;
+				CLANG_LINK_OBJC_RUNTIME = YES;
+				CODE_SIGN_IDENTITY = "";
+				CODE_SIGN_STYLE = Manual;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ONLY_ACTIVE_ARCH = NO;
 			};
 			name = Deployment;
 		};
@@ -623,7 +524,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Development;
 		};
-		8482115F30D3503D00219C9F /* Build configuration list for PBXNativeTarget "pd-ble" */ = {
+		8482115F30D3503D00219C9F /* Build configuration list for PBXNativeTarget "pd_ble" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				8482116030D3503D00219C9F /* Development */,

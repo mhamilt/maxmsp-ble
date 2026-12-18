@@ -4,25 +4,27 @@
  Bridging techinque by Rob Napier. https://github.com/rnapier
  */
 #pragma once
+
 #include "MaxObject.h"
 
 #ifdef __APPLE__
 #include "TargetConditionals.h"
-#ifdef TARGET_OS_MAC
-#import <CoreFoundation/CoreFoundation.h>
+#include <CoreFoundation/CoreFoundation.h>
 #include <objc/runtime.h>
+
 #ifdef __OBJC__
 #import "../macos/MacosBleCentral.h"
 #endif
 #endif
-#elif defined _WIN32 || defined _WIN64
+
 #ifdef __cplusplus
 extern "C" {
 #endif
-#endif
 
+void bleCentralCTest(void);
 typedef const void MaxBleCentral; // 'const void *' is more CF-like, but either is fine
 MaxBleCentral* newBleCentralC(void);
+__attribute__((visibility("default")))
 void bleCentralCScan            (MaxBleCentral *t);
 void bleCentralCStopScan        (MaxBleCentral *t);
 void bleCentralCSniffScan       (MaxBleCentral *t);

@@ -151,19 +151,24 @@
     switch ([manager state]) {
             
         case CBManagerStateUnknown:
+            post("CBManagerStateUnknown");
             break;
         case CBManagerStateResetting:
+            post("CBManagerStateResetting");
             break;
         case CBManagerStateUnsupported:
+            post("CBManagerStateUnsupported");
             break;
         case CBManagerStateUnauthorized:
+            post("CBManagerStateUnauthorized");
             break;
         case CBManagerStatePoweredOff:
+            post("CBManagerStatePoweredOff");
             break;
         case CBManagerStatePoweredOn:
+            post("CBManagerStatePoweredOn");
             break;
     }
-    
 }
 //------------------------------------------------------------------------------
 // Invoked whenever an existing connection with the peripheral is torn down.
@@ -333,7 +338,7 @@ didFailToConnectPeripheral:(CBPeripheral *)aPeripheral
         }
         
         if (!deviceFound)
-            object_post((t_object *)self->maxObjectRef, "device with name %s not found", name);
+            post("device with name %s not found", name);
     });
 }
 
@@ -1242,7 +1247,7 @@ didWriteValueForCharacteristic:(CBCharacteristic *)characteristic
     callback();
 }
 
-- (const char *)getDeviceUUIDatIndex:(int)deviceIndex {
-}
+//- (const char *)getDeviceUUIDatIndex:(int)deviceIndex {
+//}
 
 @end

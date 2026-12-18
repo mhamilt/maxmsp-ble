@@ -8,12 +8,12 @@
 #import "CBPeripheral+PeripheralUtility.h"
 //#import "PeripheralConnectionManager.h"
 
-#ifdef MAXMSP
-#include "ext.h"
-#else
-#define post printf
-#endif
-
+//#ifdef MAXMSP
+//#include "ext.h"
+//#else
+////#define post printf
+//#endif
+#include "max_pd.h"
 //------------------------------------------------------------------------------
 
 /// <#Description#>

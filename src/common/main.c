@@ -2,24 +2,19 @@
  * max-ble: A MAXMSP BLE Object
  */
 //------------------------------------------------------------------------------
-#ifdef MAXMSP
-    #include "ext.h"
-    #include "ext_proto.h"
-    #include "MaxObject.h"
-#else
-    extern "C" {
-        #include "m_pd.h"
-    }
-#endif
+#include <objc/runtime.h>
+#include <objc/message.h>
+#include "max_pd.h"
 #include "MaxObject.h"
 #include "MaxBleCentral.h"
 #include "SwitchString.h"
-//------------------------------------------------------------------------------
-void* myExternClass;
 
 //------------------------------------------------------------------------------
+void* myExternClass;
+extern void bleCentralCTest(void);
+//------------------------------------------------------------------------------
 void* myExternalConstructor()
-{
+{    
     MaxExternalObject* maxObjectPtr = (MaxExternalObject*)object_alloc(myExternClass);
     maxObjectPtr->bleCentral = newBleCentralC();
     bleCentralCSetMaxObjRef(maxObjectPtr->bleCentral, maxObjectPtr);
@@ -31,12 +26,31 @@ void* myExternalConstructor()
     maxObjectPtr->device_status_outlet3 = listout(maxObjectPtr);
     maxObjectPtr->notify_event_outlet2 = listout(maxObjectPtr);
     maxObjectPtr->read_event_outlet1 = listout(maxObjectPtr);
-    
+
+#if defined(MAXMSP)
     atom_alloc_array(maxObjectPtr->maxListSize,
                      &maxObjectPtr->listSize,
                      &maxObjectPtr->outputList,
                      &maxObjectPtr->listAllocSuccess);
+
+#elif defined(PD)
+    maxObjectPtr->listSize = maxObjectPtr->maxListSize;
+
+    maxObjectPtr->outputList = (t_atom *)getbytes(maxObjectPtr->listSize * sizeof(t_atom));
+
+    if (maxObjectPtr->outputList)
+    {
+        maxObjectPtr->listAllocSuccess = 1;
+    }
+    else
+    {
+        maxObjectPtr->listSize = 0;
+        maxObjectPtr->listAllocSuccess = 0;
+    }
     
+    
+#endif
+
     return maxObjectPtr;
 }
 //------------------------------------------------------------------------------
@@ -45,14 +59,22 @@ void myExternDestructor(MaxExternalObject* maxObjectPtr)
     bleCentralCRelease(maxObjectPtr->bleCentral);
     if (maxObjectPtr->outputList)
     {
+#ifdef MAXMSP
         sysmem_freeptr(maxObjectPtr->outputList);
+#elif defined(PD)
+        freebytes(
+                  maxObjectPtr->outputList,
+                  maxObjectPtr->listSize * sizeof(t_atom)
+                  );
+#endif
         maxObjectPtr->outputList = NULL;
+        maxObjectPtr->listSize = 0;
     }
 }
 //------------------------------------------------------------------------------
 void onBang(MaxExternalObject* maxObjectPtr)
 {
-    object_post( (t_object*)maxObjectPtr, "Bang");
+    post("bang");
 }
 
 /// If any message is recieved an we have not already dealt with it
@@ -62,6 +84,8 @@ void onBang(MaxExternalObject* maxObjectPtr)
 /// @param argv array of atoms holding the arguments.
 void onAnyMessage(MaxExternalObject* maxObjectPtr, t_symbol *s, long argc, t_atom *argv)
 {
+    
+    post("anymessage: %s",s->s_name);
     switchs(s)
     {
         //----------------------------------------------------------------------
@@ -189,15 +213,20 @@ void onAnyMessage(MaxExternalObject* maxObjectPtr, t_symbol *s, long argc, t_ato
         break;
         //----------------------------------------------------------------------
         cases("scan")
+        post("scan: %d", argc);
         
-        if (argc && atom_gettype(argv) == A_LONG && !atom_getlong(argv))
-            bleCentralCStopScan(maxObjectPtr->bleCentral);
-        else if (argc && atom_gettype(argv) == A_SYM)
-            bleCentralCScanForServices(maxObjectPtr->bleCentral,
-                                       argv,
-                                       argc);        
-        else
+//        if (argc && atom_gettype(argv) == A_LONG && !atom_getlong(argv))
+//            bleCentralCStopScan(maxObjectPtr->bleCentral);
+//        else if (argc && atom_gettype(argv) == A_SYM)
+//            bleCentralCScanForServices(maxObjectPtr->bleCentral,
+//                                       argv,
+//                                       argc);        
+//        else
+//        {
+            post("bleCentralCScan");
             bleCentralCScan(maxObjectPtr->bleCentral);
+            post("SCAN: AFTER CALL");
+//        }
         break;
         //----------------------------------------------------------------------
         cases("stop")
@@ -259,9 +288,7 @@ void onAnyMessage(MaxExternalObject* maxObjectPtr, t_symbol *s, long argc, t_ato
         break;
         //----------------------------------------------------------------------
         defaults
-        object_post( (t_object*)maxObjectPtr,
-                    "This method was invoked by sending the ’%s’ message to this object.",
-                    s->s_name);
+        post("This method was invoked by sending the ’%s’ message to this object.", s->s_name);
         break;
         
     } switchs_end;
@@ -269,7 +296,7 @@ void onAnyMessage(MaxExternalObject* maxObjectPtr, t_symbol *s, long argc, t_ato
 
 void onPrintMessage(MaxExternalObject* maxObjectPtr)
 {
-    object_post( (t_object*)maxObjectPtr, "Print Message");
+
 }
 
 /// This gets called when a list is sent to the object
@@ -289,11 +316,13 @@ void onList(MaxExternalObject* maxObjectPtr,
         t_atom* ap = &argv[i];
         switch (atom_gettype(ap))
         {
+#ifdef MAXMSP
             case A_LONG:
-                post("%ld: %ld", i + 1, atom_getlong (ap));
-                break;
+                post("%ld: %ld", i + 1, atom_getlong(ap));
+                break;                
+#endif
             case A_FLOAT:
-                post("%ld: %.2f",i + 1, atom_getfloat(ap));
+                post("%ld: %.2f", i + 1, atom_getfloat(ap));
                 break;
             case A_SYM:
                 post("%ld: %s",  i + 1, atom_getsym(ap)->s_name);
@@ -357,6 +386,7 @@ void inletAssistant(MaxExternalObject* maxObjectPtr,
 
 
 //------------------------------------------------------------------------------
+#if defined(MAXMSP)
 void coupleMethodsToExternal( t_class* c)
 {
     class_addmethod(c, (method)onBang, "bang", 0);
@@ -380,3 +410,29 @@ int C74_EXPORT main(void)
     
     return 0;
 }
+#elif defined(PD)
+void coupleMethodsToExternal(t_class *c)
+{
+    class_addbang(c, (t_method)onBang);
+    class_addmethod(c, (t_method)onPrintMessage, gensym("print"), 0);
+    class_addanything(c, (t_method)onAnyMessage);
+}
+
+__attribute__((visibility("default")))
+void pd_ble_setup(void)
+{
+    t_class* c = class_new(
+        gensym("pd_ble"),
+        (t_newmethod)myExternalConstructor,
+        (t_method)myExternDestructor,
+        sizeof(MaxExternalObject),
+        CLASS_DEFAULT,
+        0
+    );
+
+    coupleMethodsToExternal(c);
+
+    myExternClass = c;
+}
+
+#endif

@@ -1,9 +1,10 @@
 /*
- C Bridge for CoreBluetooth Central on macOS
+ C Bridge for CoreBluetooth Central on macOS maxBLECentralMacOS.m
  */
 
 #import "../common/MaxBleCentral.h"
 //------------------------------------------------------------------------------
+
 MaxBleCentral* newBleCentralC(void)
 {
     return CFBridgingRetain([MacosBleCentral new]);
@@ -44,11 +45,11 @@ void bleCentralCDisconnectFromFoundDevice    (MaxBleCentral *t, int deviceIndex)
 {
     [(__bridge MacosBleCentral *)t disconnectFromFoundDevice:deviceIndex];
 }
+
 void bleCentralCDisconnectFromDeviceWithUUID (MaxBleCentral *t, const char *uuid)
 {
     [(__bridge MacosBleCentral *)t disconnectFromDeviceWithUUID:uuid];
 }
-
 
 void bleCentralCClearDiscovered (MaxBleCentral *t)
 {
@@ -185,9 +186,7 @@ bool bleCentralCWriteToCharactaristic (MaxBleCentral *t, t_atom* argv, long argc
     for (int i = 3; i < argc; i++)
     {
         switch (atom_gettype(argv + i)) {
-            case A_SYM:
-                numBytes += strlen(atom_getsym(argv + i)->s_name);
-                break;
+#if defined(MAXMSP)
             case A_LONG:
                 if(!(atom_getlong(argv + i) >> 8))
                     numBytes += sizeof(uint8_t);
@@ -196,8 +195,12 @@ bool bleCentralCWriteToCharactaristic (MaxBleCentral *t, t_atom* argv, long argc
                 else
                     numBytes += sizeof(int);
                 break;
+#endif
             case A_FLOAT:
                 numBytes += sizeof(float);
+                break;
+            case A_SYM:
+                numBytes += strlen(atom_getsym(argv + i)->s_name);
                 break;
             default:
                 break;

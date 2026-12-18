@@ -7,11 +7,7 @@
 
 #import <CoreBluetooth/CoreBluetooth.h>
 #import <objc/runtime.h>
-#ifdef MAXMSP
-#include "ext.h"
-#else
-#define post printf
-#endif
+#include "max_pd.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
