@@ -27,8 +27,6 @@ typedef struct _MaxExternalObject
     char listAllocSuccess;
 } MaxExternalObject;
 
-void bleTestFunc(void);
-
 ///
 void onCharacteristicRead(MaxExternalObject* maxObjectPtr, const t_char* duuid, const t_char* suuid, const t_char* cuuid, uint8_t* byteArray, size_t numBytes);
 ///
