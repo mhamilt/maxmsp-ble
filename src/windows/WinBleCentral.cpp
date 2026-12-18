@@ -387,9 +387,8 @@ void WinBleCentral::connectPeripheral(uint64_t windowsDeviceAddress) {
 	discoverServices(*device);
 }
 
-void WinBleCentral::discoverServices(BluetoothLEDevice device) {
-	device.GetGattServicesAsync().Completed(
-		[weakSelf =
+void WinBleCentral::discoverServices(BluetoothLEDevice device, std::optional<winrt::guid> serviceUUID) {
+	auto callback = [weakSelf =
 		this->weakSelf](IAsyncOperation<GattDeviceServicesResult> sender,
 			AsyncStatus status) {
 				auto self = weakSelf.lock();
@@ -409,13 +408,20 @@ void WinBleCentral::discoverServices(BluetoothLEDevice device) {
 				case winrt::Windows::Foundation::AsyncStatus::Started:
 					self->didFailToDiscoverServices();
 				}
-		});
+		}
+
+		if(service)
+			device.GetGattServicesForUuidAsync(*serviceUUID).Completed(callback);
+		else
+			device.GetGattServicesAsync().Completed(callback);
 }
 
-void WinBleCentral::discoverCharacteristicsForService(
-	GattDeviceService service) {
-	service.GetCharacteristicsAsync().Completed(
-		[weakSelf =
+void WinBleCentral::discoverCharacteristicsForService(	
+    IVectorView<GattDeviceService> services,
+    GattCommunicationStatus status,
+    std::optional<winrt::guid> charUUID)
+	{
+		auto callback = [weakSelf =
 		this->weakSelf](IAsyncOperation<GattCharacteristicsResult> sender,
 			AsyncStatus status) {
 				auto self = weakSelf.lock();
@@ -436,7 +442,15 @@ void WinBleCentral::discoverCharacteristicsForService(
 				case winrt::Windows::Foundation::AsyncStatus::Started:
 					self->didFailToDiscoverCharacteristicsForService();
 				}
-		});
+		}
+
+		if (characteristicUUID) {
+			service.GetCharacteristicsForUuidAsync(*charUUID).Completed(callback);
+        }
+        else {
+    	service.GetCharacteristicsAsync().Completed(callback);
+        }
+	
 }
 
 void WinBleCentral::readValueForCharacteristic(
@@ -538,14 +552,12 @@ void WinBleCentral::didDiscoverIncludedServicesForService() {}
 
 //--------------------------------------------------------------------------------------------
 void WinBleCentral::didDiscoverServices(IVectorView<GattDeviceService> services,
-	GattCommunicationStatus status) {
+	GattCommunicationStatus status,
+	std::optional<winrt:guid> charUUID) {
 	if (status != GattCommunicationStatus::Success)
 		return;
 
-	for (auto service : services) {
-
-		service.GetCharacteristicsForUuidAsync(charGuid).Completed(
-			[weakSelf = this->weakSelf](auto const& sender, auto status) {
+	auto callback = [weakSelf = this->weakSelf](auto const& sender, auto status) {
 				auto self = weakSelf.lock();
 
 				if (!self || self->shuttingDown)
@@ -561,7 +573,12 @@ void WinBleCentral::didDiscoverServices(IVectorView<GattDeviceService> services,
 
 				self->didDiscoverCharacteristics(result.Characteristics(),
 					result.Status());
-			});
+			};
+	for (auto service : services) {
+		if(charUUID);
+			service.GetCharacteristicsForUuidAsync(*charUUID).Completed(callback)
+		else
+			service.GetCharacteristicsAsync().Completed(callback);
 	}
 }
 

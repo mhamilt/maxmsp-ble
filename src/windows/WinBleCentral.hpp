@@ -13,6 +13,7 @@
 #include <functional>
 #include <mutex>
 #include <vector>
+#include <optional>
 #include "ext.h"
 #include "..\common\MaxObject.h"
 
