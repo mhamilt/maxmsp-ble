@@ -84,8 +84,6 @@ void onBang(MaxExternalObject* maxObjectPtr)
 /// @param argv array of atoms holding the arguments.
 void onAnyMessage(MaxExternalObject* maxObjectPtr, t_symbol *s, long argc, t_atom *argv)
 {
-    
-    post("anymessage: %s",s->s_name);
     switchs(s)
     {
         //----------------------------------------------------------------------
