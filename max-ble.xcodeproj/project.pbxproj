@@ -282,7 +282,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "#zip -r max-package/max-ble.zip max-package/max-ble -x \"*.DS_Store\"\ncp -r \"pd-package/pd_ble/pd_ble.pd_darwin/Contents/MacOS/pd_ble\" \"${HOME}/Documents/Pd/externals/pd_ble/pd_ble.pd_darwin\"\n";
+			shellScript = "#zip -r max-package/max-ble.zip max-package/max-ble -x \"*.DS_Store\"\ncp \"pd-package/pd_ble/pd_ble.pd_darwin/Contents/MacOS/pd_ble\" \"pd-package/pd_ble/\"\nrm -r \"pd-package/pd_ble/pd_ble.pd_darwin\"\nmv \"pd-package/pd_ble/pd_ble\" \"pd-package/pd_ble/pd_ble.pd_darwin\"\ncp -r \"pd-package/pd_ble\" \"${HOME}/Documents/Pd/externals\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

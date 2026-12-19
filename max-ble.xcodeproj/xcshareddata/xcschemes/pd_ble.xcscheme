@@ -16,7 +16,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "8482115D30D3503D00219C9F"
-               BuildableName = "pd_ble.bundle"
+               BuildableName = "pd_ble.pd_darwin"
                BlueprintName = "pd_ble"
                ReferencedContainer = "container:max-ble.xcodeproj">
             </BuildableReference>
@@ -55,7 +55,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "8482115D30D3503D00219C9F"
-            BuildableName = "pd_ble.bundle"
+            BuildableName = "pd_ble.pd_darwin"
             BlueprintName = "pd_ble"
             ReferencedContainer = "container:max-ble.xcodeproj">
          </BuildableReference>
