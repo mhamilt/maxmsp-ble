@@ -1,6 +1,6 @@
 # MaxMSP BLE
 
-A BLE Object for Cycling 74's Max and Miller Puckette's PureData.
+A BLE Object for [Cycling 74's Max](https://cycling74.com/downloads) and [Miller Puckette's PureData](https://puredata.info/downloads/pure-data).
 
 ## Install
 
