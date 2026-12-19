@@ -5,8 +5,8 @@ ARCHS = $(ARCHS_STANDARD)
 MACOSX_DEPLOYMENT_TARGET = 10.13
 
 /// Paths
-PD_ROOT = /Applications/Pd-0.55-0.app/Contents/Resources
-PD_HEADERS = $(PD_ROOT)/src
+PD_ROOT = /Applications/Pd-0.55-0.app
+PD_HEADERS = $(PD_ROOT)/Contents/Resources/src
 HEADER_SEARCH_PATHS = $(inherited) $(PD_HEADERS)
 
 // (This next path is relative to DSTROOT)
@@ -21,7 +21,7 @@ GCC_PREPROCESSOR_DEFINITIONS = $(inherited) DENORM_WANT_FIX=1 NO_TRANSLATION_SUP
 
 // Static Configuration
 MACH_O_TYPE = mh_bundle
-WRAPPER_EXTENSION = pd_darwin
+WRAPPER_EXTENSION = bundle
 EXECUTABLE_EXTENSION = pd_darwin
 //INFOPLIST_FILE = ./src/Info.plist
 

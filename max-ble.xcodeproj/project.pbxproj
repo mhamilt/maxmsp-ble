@@ -46,7 +46,7 @@
 		58F0AC10242E3248004FE028 /* CoreBluetooth.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreBluetooth.framework; path = Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.11.sdk/System/Library/Frameworks/CoreBluetooth.framework; sourceTree = DEVELOPER_DIR; };
 		8406854630D548590069565A /* pdsdk.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; path = pdsdk.xcconfig; sourceTree = "<group>"; };
 		8406854830D54DCD0069565A /* max_pd.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = max_pd.h; sourceTree = "<group>"; };
-		8482115E30D3503D00219C9F /* pd_ble.pd_darwin */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = pd_ble.pd_darwin; sourceTree = BUILT_PRODUCTS_DIR; };
+		8482115E30D3503D00219C9F /* pd_ble.bundle */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = pd_ble.bundle; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -83,7 +83,7 @@
 			isa = PBXGroup;
 			children = (
 				58F0AC04242E3110004FE028 /* max-ble.mxo */,
-				8482115E30D3503D00219C9F /* pd_ble.pd_darwin */,
+				8482115E30D3503D00219C9F /* pd_ble.bundle */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -152,7 +152,7 @@
 				58F0ABFC242E3110004FE028 /* Sources */,
 				58F0AC00242E3110004FE028 /* Rez */,
 				58F0AC0C242E3238004FE028 /* Frameworks */,
-				58E51D25266AE63000497992 /* Install Script */,
+				58E51D25266AE63000497992 /* Max Install */,
 			);
 			buildRules = (
 			);
@@ -167,6 +167,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 8482115F30D3503D00219C9F /* Build configuration list for PBXNativeTarget "pd_ble" */;
 			buildPhases = (
+				8419630E30D6B470005EB5F9 /* Remove Old Binary */,
 				8482115A30D3503D00219C9F /* Sources */,
 				8482115B30D3503D00219C9F /* Frameworks */,
 				8406854930D55AA30069565A /* PD Install */,
@@ -177,7 +178,7 @@
 			);
 			name = pd_ble;
 			productName = "pd-ble";
-			productReference = 8482115E30D3503D00219C9F /* pd_ble.pd_darwin */;
+			productReference = 8482115E30D3503D00219C9F /* pd_ble.bundle */;
 			productType = "com.apple.product-type.bundle";
 		};
 /* End PBXNativeTarget section */
@@ -227,7 +228,7 @@
 /* End PBXRezBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		58E51D25266AE63000497992 /* Install Script */ = {
+		58E51D25266AE63000497992 /* Max Install */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -237,7 +238,7 @@
 			);
 			inputPaths = (
 			);
-			name = "Install Script";
+			name = "Max Install";
 			outputFileListPaths = (
 			);
 			outputPaths = (
@@ -282,7 +283,25 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "#zip -r max-package/max-ble.zip max-package/max-ble -x \"*.DS_Store\"\ncp \"pd-package/pd_ble/pd_ble.pd_darwin/Contents/MacOS/pd_ble\" \"pd-package/pd_ble/\"\nrm -r \"pd-package/pd_ble/pd_ble.pd_darwin\"\nmv \"pd-package/pd_ble/pd_ble\" \"pd-package/pd_ble/pd_ble.pd_darwin\"\ncp -r \"pd-package/pd_ble\" \"${HOME}/Documents/Pd/externals\"\n";
+			shellScript = "#zip -r max-package/max-ble.zip max-package/max-ble -x \"*.DS_Store\"\ncp \"pd-package/pd_ble/pd_ble.bundle/Contents/MacOS/pd_ble\" \"pd-package/pd_ble/pd_ble.pd_darwin\"\nrm -r \"pd-package/pd_ble/pd_ble.bundle\"\n#mv \"pd-package/pd_ble/pd_ble\" \"pd-package/pd_ble/pd_ble.pd_darwin\"\ncp -r \"pd-package/pd_ble\" \"${HOME}/Documents/Pd/externals\"\n";
+		};
+		8419630E30D6B470005EB5F9 /* Remove Old Binary */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Remove Old Binary";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "#rm -r \"pd-package/pd_ble/pd_ble.pd_darwin\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

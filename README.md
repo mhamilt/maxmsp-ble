@@ -1,10 +1,16 @@
 # MaxMSP BLE
 
-A BLE Object for Max
+A BLE Object for Cycling 74's Max and Miller Puckette's PureData.
 
 ## Install
 
-Add [the package folder](https://github.com/mhamilt/maxmsp-ble/releases/download/0.1-alpha.6/max-ble.zip) to `~/Documents/Max 8/Packages`
+### Max
+
+Add [the `max-ble` folder](https://github.com/mhamilt/maxmsp-ble/releases/download/0.1-alpha.6/max-ble.zip) to your Max user folder `~/Documents/Max <Version>/Packages`. e.g. `~/Documents/Max 9/Packages`
+
+### PureData
+
+Add [the `pd_ble` folder]() to your Pd user externals folder `~/Documents/Pd/externals`.
 
 ## Building
 
@@ -19,8 +25,10 @@ The Xcode project performs a couple of extra steps under the hood. These steps l
     -   `$DSTROOT` is defined within [`src/maxmspsdk.xcconfig`](src/maxmspsdk.xcconfig)
 -   A post-build script in Build Phases performs the folowing steps
 -   `.mxo` is signed
--   the package in [`max-package`](max-package/) is copied to the user max directory `~/Documents/Max 8/Packages/`
+-   the package in [`max-package`](max-package/) is copied to the user max directory `~/Documents/Max 9/Packages/`
 -   the package in [`max-package`](max-package/) is zipped in the same directory ready for upload as a release or for distribution.
+
+You can edit the `Max Install` and `PD Install`  Build scripts in Build Phases to match your own requirements.
 
 ### Visual Studio
 
@@ -28,16 +36,22 @@ The Visual Studio Solution tracks the projects in the `vs` directory. You can [o
 
 The `max-ble.vcxproj` builds the `.mxe` and `.mxe64` directly to the directory `%UserProfile%\Documents\Max 8\Externals\`. The build destination is defined in the [`vs/maxmsp-ble/max_extern_common.props`](vs/maxmsp-ble/max_extern_common.props) file under the `OutDir` tag.
 
-### Change sdk Version
+### Change the Max SDK Version
 
 You can change the max-sdk version with `git checkout`:
 
 ```sh
-cd max-sdk
-git checkout v7.0.3 # or v7.1.0 v7.3.3 v8.0.3
+cd max-sdk-base
+git checkout v1.0.0
 ```
 
-You can check the [max-sdk-base releases for more tags](https://github.com/Cycling74/max-sdk-base).
+You can check the [`max-sdk-base` releases for more tags](https://github.com/Cycling74/max-sdk-base).
+
+### Change the PureData Version
+
+In the `./src/macos/pdsdk.xcconfig` file, change `PD_ROOT` to the correct path to your version of PureData.
+
+e.g. `/Applications/Pd-0.55-0.app`
 
 * * *
 
