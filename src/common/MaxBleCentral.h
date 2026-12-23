@@ -5,6 +5,8 @@
  */
 #pragma once
 
+#include <stdbool.h>
+#include <stddef.h>
 #include "MaxObject.h"
 
 #ifdef __APPLE__
@@ -57,8 +59,6 @@ void bleCentralCScanForServices (MaxBleCentral *t, t_atom* argv, long argc);
 bool bleCentralCWriteToCharactaristic (MaxBleCentral *t, t_atom* argv, long argc);
 void bleCentralCBlacklistStalledDevices (MaxBleCentral *t);
 
-#if defined _WIN32 || defined _WIN64
 #ifdef __cplusplus
 }
-#endif
 #endif
