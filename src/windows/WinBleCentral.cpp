@@ -503,9 +503,17 @@ void WinBleCentral::readAll(std::string id)
         std::weak_ptr<Device> weak = d;
         whenReady(d, [this, weak]
         {
-            if (auto d = weak.lock())
-                for (auto& [k, c] : d->characteristics)
-                    if (has(c.CharacteristicProperties(), Props::Read)) readValue(d, c);
+                //auto d = weak.lock();
+                //if (!d) return;
+                //for (auto const& entry : d->characteristics)
+                //{
+                //    auto c = entry.second;
+                //    if (has(c.CharacteristicProperties(), Props::Read))
+                //        readValue(d,c );
+                //}
+            //if (auto d = weak.lock())
+            //    for (auto& [k, c] : d->characteristics)
+            //        if (has(c.CharacteristicProperties(), Props::Read)) readValue(d, c);
         });
     });
 }

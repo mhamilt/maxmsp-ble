@@ -24,7 +24,8 @@ extern "C" {
 #endif
 
 void bleCentralCTest(void);
-typedef const void MaxBleCentral; // 'const void *' is more CF-like, but either is fine
+//typedef const void MaxBleCentral; // 'const void *' is more CF-like, but either is fine
+typedef struct MaxBleCentral MaxBleCentral;
 MaxBleCentral* newBleCentralC(void);
 void bleCentralCScan            (MaxBleCentral *t);
 void bleCentralCStopScan        (MaxBleCentral *t);

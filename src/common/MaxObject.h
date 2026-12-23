@@ -4,18 +4,17 @@
 #include <wchar.h>
 #include <stdbool.h>
 #include "max_pd.h"
-//------------------------------------------------------------------------------
-#ifdef _WIN32
-    typedef wchar_t t_char;
-#else
-    typedef char t_char;
+
+#ifdef __cplusplus
+extern "C" {
 #endif
 //------------------------------------------------------------------------------
-typedef void MacosBleCentralRef;
+//typedef void MacosBleCentralRef;
+struct MaxBleCentral;
 typedef struct _MaxExternalObject
 {
     t_object x_obj;
-    MacosBleCentralRef* bleCentral;
+    struct MaxBleCentral* bleCentral;
     void*   read_event_outlet1;
     void*   notify_event_outlet2;
     void*   device_status_outlet3;
@@ -28,14 +27,19 @@ typedef struct _MaxExternalObject
 } MaxExternalObject;
 
 ///
-void onCharacteristicRead(MaxExternalObject* maxObjectPtr, const t_char* duuid, const t_char* suuid, const t_char* cuuid, uint8_t* byteArray, size_t numBytes);
+void onCharacteristicRead(MaxExternalObject* maxObjectPtr, const char* duuid, const char* suuid, const char* cuuid, uint8_t* byteArray, size_t numBytes);
 ///
-void onNotificationRead(MaxExternalObject* maxObjectPtr, const t_char* duuid, const t_char* suuid, const t_char* cuuid, uint8_t* byteArray, size_t numBytes);
+void onNotificationRead(MaxExternalObject* maxObjectPtr, const char* duuid, const char* suuid, const char* cuuid, uint8_t* byteArray, size_t numBytes);
 ///
-void outputFoundDeviceList(MaxExternalObject* maxObjectPtr, unsigned long index, const t_char* uuid, const t_char* name, int rssi);
+void outputFoundDeviceList(MaxExternalObject* maxObjectPtr, unsigned long index, const char* uuid, const char* name, int rssi);
 ///
-void onDeviceConnectionStateChange(MaxExternalObject* maxObjectPtr, unsigned long index, const t_char* uuid, const t_char* name, bool connected);
+void onDeviceConnectionStateChange(MaxExternalObject* maxObjectPtr, unsigned long index, const char* uuid, const char* name, bool connected);
 ///
-void onRSSIRead(MaxExternalObject* maxObjectPtr, const t_char* uuid, int rssi);
+void onRSSIRead(MaxExternalObject* maxObjectPtr, const char* uuid, int rssi);
 //
-void onCharacteristicDiscovery(MaxExternalObject* maxObjectPtr, const t_char* duuid, const t_char* suuid, const t_char* cuuid);
+void onCharacteristicDiscovery(MaxExternalObject* maxObjectPtr, const char* duuid, const char* suuid, const char* cuuid);
+
+
+#ifdef __cplusplus
+}
+#endif
