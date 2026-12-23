@@ -31,6 +31,9 @@
     <ClInclude Include="..\..\src\common\MaxBleCentral.h">
       <Filter>src\common</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\src\common\max_pd.h">
+      <Filter>src\common</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="max_extern_common.props">

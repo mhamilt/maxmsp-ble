@@ -2,7 +2,7 @@
 
 //------------------------------------------------------------------------------
 
-void onCharacteristicRead(MaxExternalObject* maxObjectPtr, const t_char* duuid, const t_char* suuid, const t_char* cuuid, uint8_t* byteArray, size_t numBytes)
+void onCharacteristicRead(MaxExternalObject* maxObjectPtr, const char* duuid, const char* suuid, const char* cuuid, uint8_t* byteArray, size_t numBytes)
 {
     atom_setsym(maxObjectPtr->outputList + 0, gensym(duuid));
     atom_setsym(maxObjectPtr->outputList + 1, gensym(suuid));
@@ -20,7 +20,7 @@ void onCharacteristicRead(MaxExternalObject* maxObjectPtr, const t_char* duuid, 
     outlet_list(maxObjectPtr->read_event_outlet1, 0L, numBytes + 3, maxObjectPtr->outputList);
 }
 
-void onNotificationRead(MaxExternalObject* maxObjectPtr, const t_char* duuid, const t_char* suuid, const t_char* cuuid, uint8_t* byteArray, size_t numBytes)
+void onNotificationRead(MaxExternalObject* maxObjectPtr, const char* duuid, const char* suuid, const char* cuuid, uint8_t* byteArray, size_t numBytes)
 {
     atom_setsym(maxObjectPtr->outputList + 0, gensym(duuid));
     atom_setsym(maxObjectPtr->outputList + 1, gensym(suuid));
@@ -38,7 +38,7 @@ void onNotificationRead(MaxExternalObject* maxObjectPtr, const t_char* duuid, co
     outlet_list(maxObjectPtr->notify_event_outlet2, 0L, numBytes + 3, maxObjectPtr->outputList);
 }
 
-void outputFoundDeviceList(MaxExternalObject* maxObjectPtr, unsigned long index, const t_char* uuid, const t_char* name, int rssi)
+void outputFoundDeviceList(MaxExternalObject* maxObjectPtr, unsigned long index, const char* uuid, const char* name, int rssi)
 {
     atom_setlong(maxObjectPtr->outputList + 0, (t_atom_long)index);
     atom_setsym (maxObjectPtr->outputList + 1, gensym(uuid));
@@ -47,7 +47,7 @@ void outputFoundDeviceList(MaxExternalObject* maxObjectPtr, unsigned long index,
     outlet_list(maxObjectPtr->device_discovery_outlet4, 0L, 4, maxObjectPtr->outputList);
 }
 
-void onDeviceConnectionStateChange(MaxExternalObject* maxObjectPtr, unsigned long index, const t_char* uuid, const t_char* name, bool connected)
+void onDeviceConnectionStateChange(MaxExternalObject* maxObjectPtr, unsigned long index, const char* uuid, const char* name, bool connected)
 {    
     atom_setsym (maxObjectPtr->outputList + 0, gensym(( (connected) ? "connected" : "disconnected" )) );
     atom_setlong(maxObjectPtr->outputList + 1, (t_atom_long)index);
@@ -57,7 +57,7 @@ void onDeviceConnectionStateChange(MaxExternalObject* maxObjectPtr, unsigned lon
 }
 
 
-void onRSSIRead(MaxExternalObject* maxObjectPtr, const t_char* uuid, int rssi)
+void onRSSIRead(MaxExternalObject* maxObjectPtr, const char* uuid, int rssi)
 {
     atom_setsym (maxObjectPtr->outputList,     gensym(uuid));
     atom_setsym (maxObjectPtr->outputList + 1, gensym("rssi"));
@@ -66,7 +66,7 @@ void onRSSIRead(MaxExternalObject* maxObjectPtr, const t_char* uuid, int rssi)
 }
 
 
-void onCharacteristicDiscovery(MaxExternalObject* maxObjectPtr, const t_char* duuid, const t_char* suuid, const t_char* cuuid)
+void onCharacteristicDiscovery(MaxExternalObject* maxObjectPtr, const char* duuid, const char* suuid, const char* cuuid)
 {
     atom_setsym(maxObjectPtr->outputList + 0, gensym(duuid));
     atom_setsym(maxObjectPtr->outputList + 1, gensym(suuid));

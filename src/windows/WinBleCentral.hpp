@@ -1,207 +1,121 @@
-/*
-
-*/
-
 #pragma once
-// Windows BLE Interface
-#include "pch.h"
-#include <iostream>
 
-#include <sstream>
-#include <iomanip>
-#include <string>
+#include <winrt/Windows.Foundation.h>
+#include <winrt/Windows.Foundation.Collections.h>
+#include <winrt/Windows.System.h>
+#include <winrt/Windows.Storage.Streams.h>
+#include <winrt/Windows.Devices.Bluetooth.h>
+#include <winrt/Windows.Devices.Bluetooth.Advertisement.h>
+#include <winrt/Windows.Devices.Bluetooth.GenericAttributeProfile.h>
+
+#include <atomic>
 #include <functional>
+#include <map>
+#include <memory>
 #include <mutex>
-#include <vector>
 #include <optional>
-#include "ext.h"
-#include "..\common\MaxObject.h"
+#include <string>
+#include <vector>
 
-using namespace winrt::Windows::Foundation;
-using namespace winrt::Windows::Foundation::Collections;
-using namespace winrt::Windows::Devices::Bluetooth::Advertisement;
-using namespace winrt::Windows::Devices::Bluetooth::GenericAttributeProfile;
-using namespace winrt::Windows::Devices::Bluetooth;
-using namespace winrt::Windows::Storage::Streams;
+#include "../common/MaxObject.h"
 
-/// @brief Bluetooth Low Energy Central Delegate Class
-///        The structure of the WinBleClass mimic that of the central manager delegate of the CoreBluetooth API
+namespace wf   = winrt::Windows::Foundation;
+namespace wsys = winrt::Windows::System;
+namespace ble  = winrt::Windows::Devices::Bluetooth;
+namespace adv  = winrt::Windows::Devices::Bluetooth::Advertisement;
+namespace gatt = winrt::Windows::Devices::Bluetooth::GenericAttributeProfile;
+
+// All members of Device are touched only on the BLE queue
+// (except address/id, which never change).
+struct Device
+{
+    uint64_t address = 0;
+    ble::BluetoothAddressType addressType{};
+    std::string id, name = "<no name>";
+    int rssi = 0;
+
+    ble::BluetoothLEDevice device{ nullptr };
+    gatt::GattSession session{ nullptr };
+    winrt::event_token statusToken{};
+    bool ready = false, discovering = false, keepAlive = true;
+    unsigned generation = 0;   // bumped on disconnect to cancel stale work
+
+    std::vector<gatt::GattDeviceService> services;
+    std::map<std::string, gatt::GattCharacteristic> characteristics; // "service/char"
+    std::map<std::string, winrt::event_token> subscriptions;
+    std::vector<std::function<void()>> pending;
+};
+using DevicePtr = std::shared_ptr<Device>;
+
 class WinBleCentral : public std::enable_shared_from_this<WinBleCentral>
 {
-
 public:
-	WinBleCentral();
-	~WinBleCentral();
+    WinBleCentral();
+    void initialize();   // call once, after make_shared
+    void shutdown();     // non-blocking; no Max calls after it returns
 
-	void initialize();
-	void shutdown();
-	/// @brief
-	void scan();
-	/// @brief
-	/// @param serviceUUID
-	/// @param argc
-	void scanForService(t_atom* serviceUUID, long argc);
-	/// @brief
-	void stop();
-	///
-	void setSniffing(bool sniff);
-	/// @brief
-	/// @param deviceIndex
-	void connectToFoundDevice(int deviceIndex);
-	/// @brief
-	/// @param uuid
-	void connectToDeviceWithUUID(const char* uuid);
-	/// @brief
-	/// @param name
-	void connectToDeviceWithName(const char* name);
-	/// @brief
-	/// @param deviceIndex
-	void disconnectFromFoundDevice(int deviceIndex);
-	/// @brief
-	/// @param uuid
-	void disconnectFromDeviceWithUUID(const char* uuid);
-	/// @brief
-	void clearDiscoveredPeripherals();
-	/// @brief
-	/// @param deviceIndex
-	void getRssiOfFoundDevice(int deviceIndex);
-	/// @brief
-	void getFoundDeviceList();
-	/// @brief
-	/// @param rssiSensitivity
-	void setRssiSensitivity(int rssiSensitivity);
-	/// <summary>
-	/// 
-	/// </summary>
-	/// <param name="charGUID"></param>
-	/// <param name="serviceGUID"></param>
-	/// <param name="function"></param>
-	/// <param name=""></param>
-	void forCharacteristicOfServiceOfDevicePerformCallback(winrt::guid charGUID, winrt::guid serviceGUID, BluetoothLEDevice& device, std::function<void(IAsyncOperation<GattCharacteristicsResult>, AsyncStatus)>);
+    void setMaxObjectRef(MaxExternalObject* obj);
+    void scan(bool sniff);
+    void scanForServices(std::vector<std::string> uuids);
+    void stop();
 
-	/// @brief
-	/// @param shouldIgnore
-	void setIgnoreiPhone(bool shouldIgnore);
-	//void setMaxObjectRef(MaxExternalObject* extMaxObjectRef);
-	void setReporting(bool reportingMode);
-	void subscribeToCharacteristic(const char* cuuid,
-		const char* suuid,
-		int deviceIndex);
-	/// 
-	/// 
-	/// @brief
-	/// 
-	void setDeviceShouldKeepAlive(int index, bool shouldKeepAlive);
-	/// @brief
-	/// @param extObjRef
-	void setMaxObjectRef(MaxExternalObject* extObjRef);
+    // An empty id or a null pointer from the lookups means "not found".
+    std::string idAtIndex(int index);
+    int numberOfDevices();
 
-	void getValueOfCharacteristicOfServiceOfDeviceAtIndex(const char* cuuid, const char* duuid, int deviceIndex);
-	void subscribeToCharacteristicOfServiceOfDeviceAtIndex(const char* cuuid, const char* suuid, int deviceIndex);
+    void connect(std::string id);
+    void connectByName(std::string name);
+    void disconnect(std::string id);
+    void clear();
+    void listDevices();
+    void getRssi(int index);
+
+    void setRssiSensitivity(int v);
+    void setReporting(bool v);
+    void setIgnoreiPhone(bool v);
+    void setKeepAlive(int index, bool keep);
+
+    void read(std::string id, std::string service, std::string characteristic);
+    void readAll(std::string id);
+    void subscribe(std::string id, std::string service, std::string characteristic, bool on);
+    void write(std::string id, std::string service, std::string characteristic,
+               std::vector<uint8_t> data);
 
 private:
+    void run(std::function<void()> work);      // like dispatch_async
+    auto onQueue() { return winrt::resume_foreground(queue); }
+    void emit(std::function<void(MaxExternalObject*)> f);
+    void log(std::string text, bool always = false);
 
-	BluetoothLEDevice* getDeviceAtIndex(int i);
+    void startWatcher();
+    void onAdvertisement(adv::BluetoothLEAdvertisementReceivedEventArgs const& args);
+    DevicePtr find(std::string const& id);
+    DevicePtr at(int index);
+    int indexOf(DevicePtr const& d);
 
-	/// @brief
-	/// @param
-	/// @return
-	std::string winrtGuidToString(winrt::guid);
+    void whenReady(DevicePtr d, std::function<void()> action);
+    void withCharacteristic(std::string id, std::string service, std::string characteristic,
+                            std::function<void(DevicePtr, gatt::GattCharacteristic)> action);
+    void release(DevicePtr d, bool notify);
 
-	std::string bluetoothAddressToString(uint64_t);
-	/// @brief
-	/// @param windowsDeviceAddress
-	void connectPeripheral(uint64_t windowsDeviceAddress);
-	/// @brief
-	/// @param device
-	void discoverServices(BluetoothLEDevice device);
-	/// @brief
-	/// @param service
-	void discoverCharacteristicsForService(GattDeviceService service);
-	/// @brief
-	/// @param characteristic
-	void readValueForCharacteristic(GattCharacteristic& characteristic);
-	/// @brief
-	/// @param watcher
-	/// @param eventArgs
-	void didDiscoverPeripheral(BluetoothLEAdvertisementWatcher watcher, BluetoothLEAdvertisementReceivedEventArgs eventArgs);
-	/// @brief
-	void didCancelScanning();
-	/// @brief
-	void didDisconnectPeripheral();
-	/// @brief
-	void didFailToConnectPeripheral();
-	/// @brief
-	void didFailToDiscoverCharacteristicsForService();
-	/// @brief
-	void didFailToDiscoverServices();
-	/// @brief
-	void didFailToReadValueForCharacteristic();
-	/// @brief
-	void didDiscoverIncludedServicesForService();
-	/// @brief
-	/// @param services
-	/// @param error
-	void didDiscoverServices(IVectorView<GattDeviceService> services, GattCommunicationStatus error);
-	/// @brief
-	/// @param characteristics
-	/// @param error
-	void didDiscoverCharacteristicsForService(IVectorView<GattCharacteristic> characteristics, GattCommunicationStatus error);
-	/// @brief
-	/// @param value
-	/// @param error
-	void didReadValueForCharacteristic(GattCharacteristic characteristic, winrt::Windows::Storage::Streams::IBuffer value, GattCommunicationStatus error);
-	/// @brief
-	void didUpdateValueForDescriptor();
-	/// @brief
-	void didUpdateValueForCharacteristic();
-	/// @brief
-	void didDiscoverDescriptorsForCharacteristic();
-	/// @brief
-	void postCharacteristicDescription();
-	/// @brief
-	/// @param device
-	void printDeviceDescription(BluetoothLEAdvertisementReceivedEventArgs device);
-	/// @brief
-	/// @param
-	/// @return
-	bool isPeripheralNew(BluetoothLEAdvertisementReceivedEventArgs);
+    winrt::fire_and_forget discover(DevicePtr d);
+    winrt::fire_and_forget readValue(DevicePtr d, gatt::GattCharacteristic c);
+    winrt::fire_and_forget setNotify(DevicePtr d, gatt::GattCharacteristic c, bool on);
+    winrt::fire_and_forget writeValue(DevicePtr d, gatt::GattCharacteristic c,
+                                      std::vector<uint8_t> data);
 
-	/// @brief keeps the GattCommunication status feedback a little tidier. Simply appends the status to the give string.
-	/// @param  reference to stream to be printed
-	/// @param  GattCommunicationStatus from Async operation
-	void appendGattCommunicationStatus(std::stringstream&, GattCommunicationStatus);
-	///
-	bool isReporting();
-	BluetoothLEDevice* getFoundDeviceWithUUID(uint64_t windowsDeviceAddress);
-private:
-	struct DiscoveredPeripheral
-	{
-		BluetoothLEDevice device;
-		int16_t rssi;
-	};
-	std::vector<DiscoveredPeripheral> discoveredPeripherals;
-	/// @brief
-	std::vector<uint64_t> discoveredPeripheralUUIDs;
-	///
-	///
-	bool shouldReport = true;
-	///
-	uint32_t connectDeviceIndex = 0;
-	///
-	int rssiSensitivity = 127;
-	///
-	BluetoothLEAdvertisementWatcher bleWatcher;
-	/// @brief
-	bool connecting = false;
-	/// @brief pointer to max object that own the WinBleCentral object
-	MaxExternalObject* maxObjectRef;
-	///
-	bool shuttingDown = false;
-	///
-	bool isSniffing = false;
-	///
-	std::mutex lifecycleMutex;
-	///
-	std::weak_ptr<WinBleCentral> weakSelf;
+    wsys::DispatcherQueueController controller{ nullptr };
+    wsys::DispatcherQueue queue{ nullptr };
+    adv::BluetoothLEAdvertisementWatcher watcher{ nullptr };
+
+    std::recursive_mutex outputMutex;          // guards maxObject
+    MaxExternalObject* maxObject = nullptr;
+    std::mutex listMutex;                      // guards the devices vector
+    std::vector<DevicePtr> devices;
+
+    // BLE queue only
+    std::vector<winrt::guid> scanServices;
+    bool sniffing = false, reporting = true, ignoreiPhone = false;
+    int sensitivity = 127;
+    std::atomic<bool> closed{ false };
 };

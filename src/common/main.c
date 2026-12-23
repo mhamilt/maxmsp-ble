@@ -2,8 +2,10 @@
  * max-ble: A MAXMSP BLE Object
  */
 //------------------------------------------------------------------------------
+#ifdef __APPLE__
 #include <objc/runtime.h>
 #include <objc/message.h>
+#endif
 #include "max_pd.h"
 #include "MaxObject.h"
 #include "MaxBleCentral.h"

@@ -5,6 +5,8 @@
  */
 #pragma once
 
+#include <stdbool.h>
+#include <stddef.h>
 #include "MaxObject.h"
 
 #ifdef __APPLE__
@@ -22,9 +24,9 @@ extern "C" {
 #endif
 
 void bleCentralCTest(void);
-typedef const void MaxBleCentral; // 'const void *' is more CF-like, but either is fine
+//typedef const void MaxBleCentral; // 'const void *' is more CF-like, but either is fine
+typedef struct MaxBleCentral MaxBleCentral;
 MaxBleCentral* newBleCentralC(void);
-__attribute__((visibility("default")))
 void bleCentralCScan            (MaxBleCentral *t);
 void bleCentralCStopScan        (MaxBleCentral *t);
 void bleCentralCSniffScan       (MaxBleCentral *t);
@@ -57,8 +59,6 @@ void bleCentralCScanForServices (MaxBleCentral *t, t_atom* argv, long argc);
 bool bleCentralCWriteToCharactaristic (MaxBleCentral *t, t_atom* argv, long argc);
 void bleCentralCBlacklistStalledDevices (MaxBleCentral *t);
 
-#if defined _WIN32 || defined _WIN64
 #ifdef __cplusplus
 }
-#endif
 #endif
