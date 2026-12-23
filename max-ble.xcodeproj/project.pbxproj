@@ -283,7 +283,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "#zip -r max-package/max-ble.zip max-package/max-ble -x \"*.DS_Store\"\ncp \"pd-package/pd_ble/pd_ble.bundle/Contents/MacOS/pd_ble\" \"pd-package/pd_ble/pd_ble.pd_darwin\"\nrm -r \"pd-package/pd_ble/pd_ble.bundle\"\n#mv \"pd-package/pd_ble/pd_ble\" \"pd-package/pd_ble/pd_ble.pd_darwin\"\ncp -r \"pd-package/pd_ble\" \"${HOME}/Documents/Pd/externals\"\n";
+			shellScript = "cp \"pd-package/pd_ble/pd_ble.bundle/Contents/MacOS/pd_ble\" \"pd-package/pd_ble/pd_ble.pd_darwin\"\nrm -r \"pd-package/pd_ble/pd_ble.bundle\"\n#mv \"pd-package/pd_ble/pd_ble\" \"pd-package/pd_ble/pd_ble.pd_darwin\"\ncp -r \"pd-package/pd_ble\" \"${HOME}/Documents/Pd/externals\"\nzip -r pd-package/pd_ble.zip pd-package/pd_ble -x \"*.DS_Store\"\n";
 		};
 		8419630E30D6B470005EB5F9 /* Remove Old Binary */ = {
 			isa = PBXShellScriptBuildPhase;
