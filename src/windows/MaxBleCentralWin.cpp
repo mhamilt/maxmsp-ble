@@ -1,227 +1,125 @@
-#include "../common/MaxBleCentral.h"
+#include "pch.h"
 #include "WinBleCentral.hpp"
+#include "../common/MaxBleCentral.h"
 
-#include <memory>
-#include <unordered_map>
-#include <mutex>
+#include <cstring>
 
-static std::mutex centralMutex;
+struct MaxBleCentral { std::shared_ptr<WinBleCentral> impl; };
 
-static std::unordered_map<MaxBleCentral*, std::shared_ptr<WinBleCentral>> centralObjects;
+namespace {
+std::string str(const char* s) { return s ? s : ""; }
 
-static std::shared_ptr<WinBleCentral> getCentral(MaxBleCentral* t)
+// ASSUMED write format: <device index | id> <service> <characteristic> <byte> [byte...]
+std::string atomText(t_atom const* a)
 {
-    std::lock_guard<std::mutex> lock(centralMutex);
-
-    auto it = centralObjects.find(t);
-
-    if (it == centralObjects.end())
-        return nullptr;
-
-    return it->second;
+    if (atom_gettype(a) == A_SYM) return atom_getsym(a)->s_name;
+    return std::to_string((long long) atom_getlong(a));
 }
+}
+
+extern "C" {
+
+void bleCentralCTest(void) { post("BLE bridge OK"); }
 
 MaxBleCentral* newBleCentralC(void)
 {
-
-    auto central = std::make_shared<WinBleCentral>();
-
-    central->initialize();
-
-    MaxBleCentral* rawPointer = central.get();
-
-    {
-        std::lock_guard<std::mutex> lock(centralMutex);
-        centralObjects[rawPointer] = central;
+    try {
+        auto impl = std::make_shared<WinBleCentral>();
+        impl->initialize();
+        return new MaxBleCentral{ impl };
     }
-
-    return rawPointer;
-    // return new WinBleCentral;
+    catch (winrt::hresult_error const&) {
+        post("Could not start Bluetooth");
+        return nullptr;
+    }
 }
 
 void bleCentralCRelease(MaxBleCentral* t)
 {
-std::shared_ptr<WinBleCentral> central;
-
-    {
-        std::lock_guard<std::mutex> lock(centralMutex);
-
-        auto it = centralObjects.find(t);
-
-        if (it == centralObjects.end())
-            return;
-
-        central = std::move(it->second);
-        centralObjects.erase(it);
-    }
-
-    central->shutdown();
+    if (!t) return;
+    t->impl->shutdown();
+    delete t;
 }
 
-void bleCentralCScan(MaxBleCentral* t)
-{
-    if (auto central = getCentral(t))
-    {
-        central->setSniffing(false);
-        central->scan();
-    }
-}
+#define BLE(name, params, call) void name params { if (t) t->impl->call; }
 
-void bleCentralCStopScan(MaxBleCentral* t)
-{
-    if (auto central = getCentral(t))
-        central->stop();
-}
+BLE(bleCentralCSetMaxObjRef, (MaxBleCentral* t, MaxExternalObject* o), setMaxObjectRef(o))
+BLE(bleCentralCScan,        (MaxBleCentral* t), scan(false))
+BLE(bleCentralCSniffScan,   (MaxBleCentral* t), scan(true))
+BLE(bleCentralCStopScan,    (MaxBleCentral* t), stop())
+BLE(bleCentralCGetDeviceList,   (MaxBleCentral* t), listDevices())
+BLE(bleCentralCClearDiscovered, (MaxBleCentral* t), clear())
+BLE(bleCentralCGetRssi, (MaxBleCentral* t, int i), getRssi(i))
+BLE(bleCentralCSetRSSISensitity,    (MaxBleCentral* t, int v), setRssiSensitivity(v))
+BLE(bleCentralCSetRSSIScanThreshold,(MaxBleCentral* t, int v), setRssiSensitivity(v))
+BLE(bleCentralCSetReporting,    (MaxBleCentral* t, bool v), setReporting(v))
+BLE(bleCentralCSetIgnoreiPhone, (MaxBleCentral* t, bool v), setIgnoreiPhone(v))
+BLE(bleCentralCShouldKeepDeviceAtIndexAlive, (MaxBleCentral* t, int i, bool k), setKeepAlive(i, k))
 
+BLE(bleCentralCConnectToFoundDevice, (MaxBleCentral* t, int i), connect(t->impl->idAtIndex(i)))
+BLE(bleCentralCConnectToDeviceWithUUID, (MaxBleCentral* t, const char* u), connect(str(u)))
+BLE(bleCentralCConnectToDeviceWithName, (MaxBleCentral* t, const char* n), connectByName(str(n)))
+BLE(bleCentralCDisconnectFromFoundDevice, (MaxBleCentral* t, int i), disconnect(t->impl->idAtIndex(i)))
+BLE(bleCentralCDisconnectFromDeviceWithUUID, (MaxBleCentral* t, const char* u), disconnect(str(u)))
 
-void bleCentralCSniffScan(MaxBleCentral* t)
-{
-    if (auto central = getCentral(t))
-    {
-        central->setSniffing(true);
-        central->scan();
-    }
-}
+BLE(bleCentralCReadCharacteristicWithDeviceUUID,
+    (MaxBleCentral* t, const char* d, const char* s, const char* c), read(str(d), str(s), str(c)))
+BLE(bleCentralCReadCharacteristicWithDeviceAtIndex,
+    (MaxBleCentral* t, int i, const char* s, const char* c), read(t->impl->idAtIndex(i), str(s), str(c)))
+BLE(bleCentralCReadAllCharacteristicWithDeviceUUID, (MaxBleCentral* t, const char* d), readAll(str(d)))
+BLE(bleCentralCReadAllCharacteristicWithDeviceAtIndex, (MaxBleCentral* t, int i), readAll(t->impl->idAtIndex(i)))
 
-void bleCentralCConnectToFoundDevice(MaxBleCentral* t, int deviceIndex)
-{
-    if (auto central = getCentral(t))
-        central->connectToFoundDevice(deviceIndex);
-}
+BLE(bleCentralCSubscribeToCharacteristic,
+    (MaxBleCentral* t, int i, const char* s, const char* c), subscribe(t->impl->idAtIndex(i), str(s), str(c), true))
+BLE(bleCentralCSubscribeToCharacteristicWithDeviceUUID,
+    (MaxBleCentral* t, const char* d, const char* s, const char* c), subscribe(str(d), str(s), str(c), true))
+BLE(bleCentralCUnsubscribeToCharacteristic,
+    (MaxBleCentral* t, int i, const char* s, const char* c), subscribe(t->impl->idAtIndex(i), str(s), str(c), false))
+BLE(bleCentralCUnsubscribeToCharacteristicWithDeviceUUID,
+    (MaxBleCentral* t, const char* d, const char* s, const char* c), subscribe(str(d), str(s), str(c), false))
 
-void bleCentralCConnectToDeviceWithUUID(MaxBleCentral* t, const char* uuid)
-{
-    if (auto central = getCentral(t))
-        central->connectToDeviceWithUUID(uuid);
-}
+#undef BLE
 
-void bleCentralCConnectToDeviceWithName(MaxBleCentral* t, const char* name)
-{
-    if (auto central = getCentral(t))
-        central->connectToDeviceWithName(name);
-}
-
-void bleCentralCDisconnectFromFoundDevice(MaxBleCentral* t, int deviceIndex) {
-    if (auto central = getCentral(t))
-        central->disconnectFromFoundDevice(deviceIndex);
-}
-
-void bleCentralCDisconnectFromDeviceWithUUID(MaxBleCentral* t, const char* uuid) {
-    if (auto central = getCentral(t))
-        central->disconnectFromDeviceWithUUID(uuid);
-}
-
-void bleCentralCSetMaxObjRef(MaxBleCentral* t, MaxExternalObject* maxObjRef)
-{
-    if (auto central = getCentral(t))
-        central->setMaxObjectRef(maxObjRef);
-}
-
-void bleCentralCGetDeviceList(MaxBleCentral* t)
-{
-    if (auto central = getCentral(t))
-        central->getFoundDeviceList();
-}
-
-const char* bleCentralCGetDeviceUUID(MaxBleCentral* t, int deviceIndex)
-{
-    return "";
-}
-int bleCentralCGetNumberOfDevices(MaxBleCentral* t)
-{
-    return 0;
-}
-
-
-void bleCentralCClearDiscovered(MaxBleCentral* t)
-{
-    if (auto central = getCentral(t))
-        central->clearDicoveredPeripherals();
-}
-void bleCentralCGetRssi(MaxBleCentral* t, int deviceIndex)
-{
-    if (auto central = getCentral(t))
-        central->getRssiOfFoundDevice(deviceIndex);
-}
-void bleCentralCSetRSSISensitity(MaxBleCentral* t, int rssiLimit)
-{
-    if (auto central = getCentral(t))
-        central->setRssiSensitivity(abs(rssiLimit));
-}
-void bleCentralCSetReporting(MaxBleCentral* t, bool shouldReport)
-{
-    if (auto central = getCentral(t))
-        central->setReporting(shouldReport);
-}
-
-void bleCentralCShouldKeepDeviceAtIndexAlive(MaxBleCentral* t, int deviceIndex, bool shouldKeepAlive) 
-{
-    if (auto central = getCentral(t))
-        central->setDeviceShouldKeepAlive(deviceIndex, shouldKeepAlive);
-}
-void bleCentralCReadCharacteristicWithDeviceUUID(MaxBleCentral* t, const char* duuid, const char* suuid, const char* cuuid) 
-{
-}
-void bleCentralCReadCharacteristicWithDeviceAtIndex(MaxBleCentral* t, int deviceIndex, const char* suuid, const char* cuuid) 
-{
-    if (auto central = getCentral(t))
-        central->getValueOfCharacteristicOfServiceOfDeviceAtIndex(cuuid, suuid, deviceIndex);
-}
-void bleCentralCReadAllCharacteristicWithDeviceUUID(MaxBleCentral* t, const char* duuid) 
-{
-    if (auto central = getCentral(t))
-        central->connectToDeviceWithUUID(duuid);
-}
-void bleCentralCReadAllCharacteristicWithDeviceAtIndex(MaxBleCentral* t, int deviceIndex) 
-{
-}
-
-void bleCentralCSubscribeToCharacteristic(MaxBleCentral* t, int deviceIndex, const char* suuid, const char* cuuid)
-{
-    if (auto central = getCentral(t))
-        central->subscribeToCharacteristicOfServiceOfDeviceAtIndex(cuuid, suuid, deviceIndex);
-}
-
-void bleCentralCSubscribeToCharacteristicWithDeviceUUID(MaxBleCentral* t, const char* duuid, const char* suuid, const char* cuuid)
-{
-
-}
-
-
-void bleCentralCUnsubscribeToCharacteristic(MaxBleCentral* t, int deviceIndex, const char* suuid, const char* cuuid)
-{
-    ((WinBleCentral*)t);
-}
-
-void bleCentralCUnsubscribeToCharacteristicWithDeviceUUID(MaxBleCentral* t, const char* duuid, const char* suuid, const char* cuuid)
-{
-
-}
-
-
-void bleCentralCSetRSSIScanThreshold(MaxBleCentral* t, int rssiLimit)
-{
-    if (auto central = getCentral(t))
-        central->setRssiSensitivity(abs(rssiLimit));
-}
-void bleCentralCSetIgnoreiPhone(MaxBleCentral* t, bool shouldIgnore)
-{
-    if (auto central = getCentral(t))
-        central->setIgnoreiPhone(shouldIgnore);
-}
 void bleCentralCScanForServices(MaxBleCentral* t, t_atom* argv, long argc)
 {
-    if (auto central = getCentral(t))
-        central->scanForService(argv, argc);
+    if (!t) return;
+    std::vector<std::string> uuids;
+    for (long i = 0; i < argc; ++i) uuids.push_back(atomText(argv + i));
+    t->impl->scanForServices(uuids);
 }
 
 bool bleCentralCWriteToCharactaristic(MaxBleCentral* t, t_atom* argv, long argc)
 {
-    return false;
+    if (!t || argc < 4) return false;
+
+    std::string device = atom_gettype(argv) == A_LONG
+        ? t->impl->idAtIndex((int) atom_getlong(argv))
+        : atomText(argv);
+
+    std::vector<uint8_t> data;
+    for (long i = 3; i < argc; ++i)
+    {
+        if (atom_gettype(argv + i) != A_LONG) return false;
+        auto v = atom_getlong(argv + i);
+        if (v < 0 || v > 255) return false;
+        data.push_back((uint8_t) v);
+    }
+
+    t->impl->write(device, atomText(argv + 1), atomText(argv + 2), data);
+    return !device.empty();
 }
 
-
-void bleCentralCBlacklistStalledDevices(MaxBleCentral* t)
+bool bleCentralCGetDeviceUUID(MaxBleCentral* t, int i, char* buffer, size_t size)
 {
-    post("Not yet implemented");
+    if (!t || !buffer) return false;
+    auto id = t->impl->idAtIndex(i);
+    if (id.empty() || id.size() + 1 > size) return false;
+    std::memcpy(buffer, id.c_str(), id.size() + 1);
+    return true;
 }
+
+int bleCentralCGetNumberOfDevices(MaxBleCentral* t) { return t ? t->impl->numberOfDevices() : 0; }
+
+void bleCentralCBlacklistStalledDevices(MaxBleCentral*) {}   // empty on macOS too
+
+} // extern "C"
