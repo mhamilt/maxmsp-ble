@@ -26,7 +26,6 @@ extern "C" {
 void bleCentralCTest(void);
 typedef const void MaxBleCentral; // 'const void *' is more CF-like, but either is fine
 MaxBleCentral* newBleCentralC(void);
-__attribute__((visibility("default")))
 void bleCentralCScan            (MaxBleCentral *t);
 void bleCentralCStopScan        (MaxBleCentral *t);
 void bleCentralCSniffScan       (MaxBleCentral *t);
